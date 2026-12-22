@@ -1,0 +1,165 @@
+# Chinese for the texts in Retail Hub's page scripts (static/js), served by the JavaScript catalog.
+# Rebuild djangojs.mo with: python manage.py compile_translations
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "%(cn)s Chinese items but %(en)s English ones: the POP lays the copy out as one block. Split both with commas into items that match one to one."
+msgstr "中文 %(cn)s 项、英文 %(en)s 项，对不上：POP 上会整段排版。请用逗号把中英文分成一一对应的几项"
+
+msgid "%(count)s of them have no copy: they are confirmed as no offer this period."
+msgstr "其中 %(count)s 条没有文案，确认为本期无 Offer。"
+
+msgid "%(count)s selected"
+msgstr "已选 %(count)s 个"
+
+msgid "%(month)s %(year)s"
+msgstr "%(year)s 年 %(month)s"
+
+msgid "(No copy: confirming makes it no offer this period)"
+msgstr "（没有文案：确认后为本期无 Offer）"
+
+msgid ", "
+msgstr "、"
+
+msgid "All"
+msgstr "全部"
+
+msgid "January"
+msgstr "1 月"
+
+msgid "February"
+msgstr "2 月"
+
+msgid "March"
+msgstr "3 月"
+
+msgid "April"
+msgstr "4 月"
+
+msgid "May"
+msgstr "5 月"
+
+msgid "June"
+msgstr "6 月"
+
+msgid "July"
+msgstr "7 月"
+
+msgid "August"
+msgstr "8 月"
+
+msgid "September"
+msgstr "9 月"
+
+msgid "October"
+msgstr "10 月"
+
+msgid "November"
+msgstr "11 月"
+
+msgid "December"
+msgstr "12 月"
+
+msgid "Confirm the %(count)s ticked offers?"
+msgstr "确认选中的 %(count)s 条？"
+
+msgid "Discard unsaved changes?"
+msgstr "放弃未保存的修改？"
+
+msgid "Wk"
+msgstr "周"
+
+msgid "Mo"
+msgstr "一"
+
+msgid "Tu"
+msgstr "二"
+
+msgid "We"
+msgstr "三"
+
+msgid "Th"
+msgstr "四"
+
+msgid "Fr"
+msgstr "五"
+
+msgid "Sa"
+msgstr "六"
+
+msgid "Su"
+msgstr "日"
+
+msgid "Next month"
+msgstr "下个月"
+
+msgid "Next year"
+msgstr "下一年"
+
+msgid "Previous month"
+msgstr "上个月"
+
+msgid "Previous year"
+msgstr "上一年"
+
+msgid "This period"
+msgstr "本期"
+
+msgid "Those with notices are confirmed with their copy as it is."
+msgstr "有提示的也按现在的文案确认。"
+
+msgid "%(name)s · trial page %(page)s"
+msgstr "%(name)s · 试排第 %(page)s 页"
+
+msgid "About %(minutes)s min %(seconds)s s left"
+msgstr "还要约 %(minutes)s 分 %(seconds)s 秒"
+
+msgid "About %(minutes)s min left"
+msgstr "还要约 %(minutes)s 分"
+
+msgid "About %(seconds)s s left"
+msgstr "还要约 %(seconds)s 秒"
+
+msgid "Almost done"
+msgstr "马上就好"
+
+msgid "Draw previews"
+msgstr "生成预览图"
+
+msgid "Enlarge %(brand)s"
+msgstr "放大看 %(brand)s"
+
+msgid "No preview"
+msgstr "没有预览图"
+
+msgid "Read the sample page"
+msgstr "读取样张"
+
+msgid "Something went wrong: please reload the page and try again"
+msgstr "操作失败，请刷新页面后重试"
+
+msgid "Trial layout"
+msgstr "试生成"
+
+msgid "Upload"
+msgstr "上传"
+
+msgid "Upload %(percent)s%%"
+msgstr "上传 %(percent)s%%"
+
+msgid "Upload failed: please reload the page and try again"
+msgstr "上传失败，请刷新页面后重试"
+
+msgid "Upload failed: the network dropped. Please try again"
+msgstr "上传失败：网络中断，请重试"
+
+msgid "No file selected"
+msgstr "未选择文件"
+
+msgid "(No copy: saving it empty makes it no offer this period)"
+msgstr "（没有文案：留空保存就是本期无 Offer）"
+
+msgid "Preview on its way"
+msgstr "预览生成中"

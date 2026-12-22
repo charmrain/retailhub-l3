@@ -1,0 +1,23 @@
+{% extends 'admin/ai/standardization/base.html' %}
+{% block body %}
+<h2>交付与恢复回执</h2>
+<form class="filters"><input name="release" value="{{ request.GET.release }}" placeholder="交付编号"><input name="rule" value="{{ request.GET.rule }}" placeholder="规则编号"><button>查询变更</button><a href="{% url 'admin:copy_versions' %}">清除</a></form>
+{% for item in releases %}<article><div class="bar"><b>{{ item.environment }} · {{ item.release_id }}</b><small>{{ item.created_at|date:'Y-m-d H:i' }} 登记 · {{ item.prompt_version }}</small></div>
+<p>{{ item.receipt.reason }}</p><p class="sub">规则：{{ item.receipt.rules|join:'、' }}　前版：{{ item.receipt.previous|default:'未登记' }}　恢复目标：{{ item.receipt.restore|default:'—' }}</p>
+<p>验证：{{ item.receipt.validation }}　依据：{{ item.receipt.evidence }}</p>
+{% for pk,proof,live in item.support_rows %}
+<p><a href="{% url 'admin:copy_suggestion' pk %}">建议 #{{ pk }}</a> ·
+{% if proof %}{% include 'admin/ai/standardization/support.html' with proof=proof when='回执登记时' only %}{% else %}<small>历史回执未记录当时支持数</small>{% endif %}
+{% if live.total %} · {% include 'admin/ai/standardization/support.html' with proof=live when='当前' only %}{% elif not live %} · 建议已不可查{% endif %}</p>
+{% endfor %}
+{% if logs %}<a href="{% url 'admin:copy_compare' %}?left=release:{{ item.pk }}">对比本进程指令</a>{% endif %}
+<details><summary>核对信息</summary>{{ item.receipt.build }} · {{ item.receipt.observed }}<br>规则包 {{ item.bundle_id }}</details></article>
+{% empty %}<p class="sub">尚未登记交付回执。历史调用和文件清单不是上线证明。</p>{% endfor %}
+{% if releases.has_previous %}<a href="?rule={{ request.GET.rule|urlencode }}&amp;release={{ request.GET.release|urlencode }}&amp;receipts={{ releases.previous_page_number }}">上一批回执</a>{% endif %} {% if releases.has_next %}<a href="?rule={{ request.GET.rule|urlencode }}&amp;release={{ request.GET.release|urlencode }}&amp;receipts={{ releases.next_page_number }}">下一批回执</a>{% endif %}
+<h2>变更依据</h2><p class="sub">规范记录日期不是上线日期。只有完整摘要一致才标注与本进程匹配。</p>
+{% for item in history %}<article><div class="bar"><b>{{ item.date }}　{{ item.sha|slice:':8' }}</b>{% if item.sha == snapshot.digest %}<span class="pill">本进程指令</span>{% endif %}</div><p>{{ item.reason }}</p><small>{{ item.rules }}</small></article>{% empty %}暂无可核实的说明{% endfor %}
+{% if logs %}<h2>历史调用</h2><form method="get" action="{% url 'admin:copy_compare' %}" class="filters"><input aria-label="旧调用编号" name="left" required placeholder="调用编号"><span>→</span><input aria-label="新调用编号或本进程" name="right" value="current"><button>对比指令</button></form>
+<form class="filters"><input name="version" value="{{ request.GET.version }}" placeholder="完整版本号，如 standardize_v3:51496564"><button>筛选</button></form>
+{% for item in page %}<article class="bar"><div><b>#{{ item.pk }}　{{ item.prompt_version|default:'版本未记录' }}</b> · {{ item.object_ref }}<br><small>{{ item.created_at|date:'Y-m-d H:i:s' }} · {{ item.model }} · 第 {{ item.attempt }} 次 · {{ item.get_status_display }}</small></div>
+<div>{% if item.has_event %}<a href="{% url 'admin:copy_event' item.run_id %}">处理记录</a>　{% elif item.run_id %}<span class="warn">结果未核实</span>　{% else %}<small>无运行关联</small>　{% endif %}<a href="{% url 'admin:copy_prompt' %}?call_id={{ item.pk }}">查看该次</a>　<a href="{% url 'admin:copy_compare' %}?left={{ item.pk }}">对比本进程</a></div></article>{% empty %}<p class="empty">暂无对应调用。</p>{% endfor %}{% endif %}
+{% endblock %}

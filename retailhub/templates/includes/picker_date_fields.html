@@ -1,0 +1,12 @@
+{% load i18n %}
+<div class="picker-date-fields" data-picker-date-fields>
+  <div class="picker-date-field" data-date-field="start">
+    <input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" data-date-input="start" data-iso="{{ lookup.start }}" value="{{ lookup.start_display }}" placeholder="YYYY/MM/DD" aria-label="{% translate 'From' %}" aria-haspopup="dialog" aria-expanded="false" aria-controls="calendar-{{ picker_kind }}">
+    <button type="button" class="date-trigger" data-calendar-trigger="start" title="{% translate 'Choose start date' %}" aria-label="{% translate 'Choose start date' %}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="5" width="16" height="16"/><path d="M8 2v6m8-6v6M4 10h16"/></svg></button>
+  </div>
+  <div class="picker-date-field" data-date-field="end">
+    <input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" data-date-input="end" data-iso="{{ lookup.end }}" value="{{ lookup.end_display }}" placeholder="YYYY/MM/DD" aria-label="{% translate 'To' %}" aria-haspopup="dialog" aria-expanded="false" aria-controls="calendar-{{ picker_kind }}">
+    <button type="button" class="date-trigger" data-calendar-trigger="end" title="{% translate 'Choose end date' %}" aria-label="{% translate 'Choose end date' %}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="5" width="16" height="16"/><path d="M8 2v6m8-6v6M4 10h16"/></svg></button>
+  </div>
+  <div class="bound-calendar" id="calendar-{{ picker_kind }}" data-bound-calendar hidden role="dialog" aria-label="{% translate 'Choose date' %}"></div>
+</div>

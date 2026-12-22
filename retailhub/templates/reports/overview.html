@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "Offer Strength Review" %} · Retail Hub{% endblock %}
+{% block head %}<style>.strength{min-width:1080px}.strength td.offer{min-width:240px;white-space:pre-line}.strength td{vertical-align:top}.strength tr.weaker td{background:#fbf3f2}</style>{% endblock %}
+{% block content %}
+<div class="page-head compact-page-head">
+  <h1>{% translate "Offer Strength Review" %}</h1>
+  <div class="tools header-tools">
+    {% include "includes/period_selection.html" %}
+    {% include "includes/comparable_selection.html" %}
+    {% if baseline and can_compare %}<form method="post" action="{{ compare_url }}" class="compare-action" data-compare-action>{% csrf_token %}<button type="submit" class="icon-button" title="{% translate 'Compare / retry pending offers' %}" aria-label="{% translate 'Compare / retry pending offers' %}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg></button></form>{% endif %}
+    {% url 'reports:overview_export' as export_url %}{% with export_href=export_url|add:'?'|add:export_query %}{% include "includes/export_icon.html" %}{% endwith %}
+  </div>
+</div>
+{% if comparison_run %}<p class="comparison-status" data-compare-progress data-status="{{ comparison_run.status }}" data-url="{% url 'reports:compare_status' comparison_run.pk %}">{% translate "Comparison task" %} #{{ comparison_run.pk }} · {{ comparison_run.status }} · {{ comparison_run.done }}/{{ comparison_run.offer_ids|length }}</p>{% if comparison_run.error %}<p class="callout bad">{{ comparison_run.error }}</p>{% endif %}{% endif %}
+<form method="get" class="filterbar" data-autosubmit>
+{% for name, value in query_keep %}{% if name != 'search' and name != 'village' and name != 'rm' and name != 'segment' %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
+<div class="field grow"><label for="search">{% translate "Brand" %}</label><input id="search" name="search" type="search" value="{{ filters.search }}" placeholder="{% translate 'Search brand' %}" autocomplete="off" data-search-apply></div>
+{% for choice in choices %}{% include "includes/multi_select.html" %}{% endfor %}<noscript><button type="submit">{% translate "Filter" %}</button></noscript></form>
+{% if filters.as_dict %}<a href="?{{ reset_query }}">{% translate "Clear filters" %}</a>{% endif %}
+{% if not_open %}<p class="others">{% blocktranslate trimmed with count=not_open|length names=not_open|join:", " %}Offers from stores not in this period's list (closed, a pop-up contract, not a Retail lease or not in the store master), not shown: {{ count }} ({{ names }}){% endblocktranslate %}</p>{% endif %}
+<nav class="stats">{% for chip in chips %}<a class="stat {{ chip.tone }}{% if chip.active %} active{% endif %}" href="?{{ chip.query }}"><span class="value">{{ chip.count }}</span><span class="label">{{ chip.label }}</span></a>{% endfor %}</nav>
+<p class="others">{% for item in others %}<a href="?{{ item.query }}">{{ item.label }} {{ item.count }}</a> · {% endfor %}</p>
+<p>{{ summary.stores }} {% translate "Stores" %} · {{ summary.offer_rows }} {% translate "Offer rows" %}{% if baseline %} · {% translate "Comparable Period" %}: {{ baseline }}{% endif %}</p>
+<div class="table-wrap"><table class="data strength" id="overview-table"><thead><tr><th>{% translate "Brand" %}</th><th>{% translate "RM" %}</th><th scope="col">{% translate "Current Offer" %}</th><th scope="col">{% translate "Comparable Offer" %}</th><th>{% translate "Strength" %}</th><th>{% translate "Reason" %}</th></tr></thead><tbody>
+{% for row in rows %}<tr class="{{ row.result }}"><td>{{ row.brand }}<span class="sub">{% if row.unit_no %}{{ row.unit_no }} · {% endif %}{{ row.village_id }}</span></td><td>{{ row.rm }}</td><td class="offer">{{ row.ty_cn|default:'—' }}<span class="sub">{{ row.ty_en }}</span><span class="sub">{{ row.source_dates }}</span></td><td class="offer">{{ row.ly_text|default:'—' }}<span class="sub">{{ row.ly_period }}</span>
+{% if row.comparison.candidates %}<form method="get">{% for name, value in row.choice_keep %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<label>{% translate "Choose this store's comparable offer" %}<select name="pick_{{ row.offer.pk }}" required><option value="">{% translate "Choose an offer" %}</option>{% for c in row.comparison.candidates %}<option value="{{ c.ref_id }}">{{ c.dates }} · {{ c.text }}</option>{% endfor %}</select></label><button type="submit" class="secondary sm">{% translate "Apply" %}</button></form>{% endif %}
+</td><td><span class="badge {% if row.result == 'stronger' %}ok{% elif row.result == 'weaker' %}bad{% elif row.result == 'needs_review' %}warn{% endif %}">{{ row.result_label }}</span></td><td>{% if not baseline %}{% translate "Select a comparable group to compare" %}{% else %}{{ row.reason }}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6">{% translate "No stores match these filters." %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+
+{% block scripts %}{{ block.super }}<script>
+(function(){const box=document.querySelector('[data-compare-progress]');if(!box||box.dataset.status!=='running')return;
+function poll(){fetch(box.dataset.url,{headers:{Accept:'application/json'}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(p){box.textContent=p.status+' · '+p.done+'/'+p.total;if(p.status!=='running'){window.location.reload();return;}setTimeout(poll,2000);}).catch(function(){box.textContent+=' · 请刷新查看任务状态 / Refresh to check task status';});}setTimeout(poll,1000);})();
+</script>{% endblock %}

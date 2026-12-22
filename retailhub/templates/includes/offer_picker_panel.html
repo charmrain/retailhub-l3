@@ -1,0 +1,14 @@
+{% load i18n %}
+<div class="week-panel comparable-panel unified-offer-panel" data-unified-picker-panel>
+  <input type="search" data-picker-search aria-label="{% translate 'Campaign or period name' %}" placeholder="{% translate 'Campaign or period name' %}" value="{{ lookup.search }}">
+  {% include "includes/picker_date_fields.html" %}
+  <div class="comparable-options" data-picker-options role="listbox" aria-label="{% translate 'Offer Period' %}">
+    {% if picker_kind == 'current' %}
+      {% for choice in period_choices %}{% with g=choice.period %}<a href="{{ choice.url }}" role="option" aria-selected="{% if selection.period.pk == g.pk %}true{% else %}false{% endif %}" data-picker-option="{{ g.pk }}" data-start="{{ g.start_date|date:'Y-m-d' }}" data-end="{{ g.end_date|date:'Y-m-d' }}">{% if g.name %}<span>{{ g.name }}</span>{% endif %}<span class="group-dates">{{ choice.label }}</span></a>{% endwith %}{% endfor %}
+    {% else %}
+      {% for g in groups %}<a href="{{ g.picker_url }}" role="option" aria-selected="{% if baseline.pk == g.pk %}true{% else %}false{% endif %}" data-picker-option="{{ g.pk }}" data-start="{{ g.start_date|date:'Y-m-d' }}" data-end="{{ g.end_date|date:'Y-m-d' }}">{% if g.name %}<span>{{ g.name }}</span>{% endif %}<span class="group-dates">{{ g.start_date|date:'Y/m/d' }}–{{ g.end_date|date:'Y/m/d' }}</span></a>{% endfor %}
+    {% endif %}
+  </div>
+  <p class="group-empty" data-picker-empty hidden>{% translate "No groups match. Try a wider date range or another name." %}</p>
+  {% if picker_kind == 'current' and not pop_single %}<a class="picker-range-action" data-view-range href="{{ period_range_url }}">{% translate "View date range" %}</a>{% endif %}
+</div>

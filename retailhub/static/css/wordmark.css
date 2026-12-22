@@ -1,0 +1,15 @@
+/* Use the installed desktop face without distributing a font file. */
+@font-face {
+  font-family: "Retail Hub Notera";
+  src: local("Notera 2 Medium"), local("Notera2-Medium");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0020-007E;
+}
+
+.brand-wordmark,
+#site-name,
+body.login:has(#login-form) #page h1 > span.text-xl {
+  font-family: "Retail Hub Notera", var(--title, Georgia), serif;
+  font-weight: 400;
+}

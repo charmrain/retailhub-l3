@@ -1,0 +1,7 @@
+{% extends 'admin/ai/standardization/base.html' %}
+{% block body %}
+<h2>指令差异</h2><p>{{ left.name }} · {{ left.version }} → {{ right.name }} · {{ right.version }}</p>
+{% if left.mismatch or right.mismatch %}<p class="warn">保存的版本与实际 system 摘要不一致，以下按实际正文比较。</p>{% endif %}
+{% if not left.system or not right.system %}<p>缺少 system 原文，无法比较。</p>{% elif not diff %}<p>两份指令正文完全相同。不能据此判断后处理版本相同。</p>{% else %}
+<article><pre>{% for line in diff %}<span class="{% if line.0 == '+' %}diff-in{% elif line.0 == '-' %}diff-out{% endif %}">{{ line }}</span>{% endfor %}</pre></article>{% endif %}
+{% endblock %}

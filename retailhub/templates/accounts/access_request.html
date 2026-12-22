@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Request access" %} · Retail Hub{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{% translate "Retail Hub access" %}</h1></div>
+<div class="panel">
+  {% if has_workbench %}
+    <p>{% translate "Request a Pop-up role for Suzhou Village." %}</p>
+  {% else %}
+    <p>{% translate "Your identity is verified, but your Retail Hub role or village access has not been assigned." %}</p>
+  {% endif %}
+  {% if application %}
+    {% if pending %}
+      <p class="callout">{% translate "Your access request is waiting for administrator approval." %}</p>
+    {% elif application.status == "rejected" %}
+      <p class="callout bad">{% translate "Your access request was declined." %} {{ application.review_note }}</p>
+    {% elif not has_workbench %}
+      <p class="callout">{% translate "Your previous request was approved, but you currently have no access. You can apply again." %}</p>
+    {% endif %}
+  {% endif %}
+  {% if not pending %}
+  <form method="post" class="auth-form">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+        {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button type="submit">{% translate "Submit access request" %}</button>
+  </form>
+  {% else %}
+    <p>{{ application.reason }}</p>
+    <a class="btn" href="{% url 'home' %}">{% translate "Check access" %}</a>
+  {% endif %}
+</div>
+{% endblock %}

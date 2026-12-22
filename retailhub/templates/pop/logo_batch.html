@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Upload brand logos" %} · Retail Hub{% endblock %}
+
+{% block head %}
+<style>
+  .batch-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 22px; }
+  table.batch td.file { color: var(--muted); font-size: 12px; word-break: break-all; }
+  table.batch tr.keep td { color: var(--muted); }
+  .near { color: var(--muted); font-size: 12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% translate "Upload brand logos" %}</h1>
+    <p class="lead">{% blocktranslate trimmed with name=name %}“{{ name }}”, matched to brands by file name. Nothing is saved until you import.{% endblocktranslate %}</p>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat ok"><span class="value">{{ taken }}</span><span class="label">{% translate "To import" %}</span></div>
+  <div class="stat quiet"><span class="value">{{ rows|length }}</span><span class="label">{% translate "Matched brands" %}</span></div>
+  <div class="stat {% if not_matched %}warn{% else %}quiet{% endif %}"><span class="value">{{ not_matched }}</span><span class="label">{% translate "Files not imported" %}</span></div>
+</div>
+
+<form method="post" action="{% url 'logos:batch_confirm' %}" class="batch-actions">
+  {% csrf_token %}
+  <input type="hidden" name="token" value="{{ token }}">
+  <input type="hidden" name="next" value="{{ back }}">
+  <button type="submit"{% if not taken %} disabled{% endif %}>{% blocktranslate trimmed with count=taken %}Import {{ count }} logos{% endblocktranslate %}</button>
+  <a class="btn secondary" href="{{ back }}">{% translate "Cancel" %}</a>
+</form>
+
+{% if rows %}
+<div class="table-wrap">
+  <table class="data batch">
+    <thead><tr><th>{% translate "Brand" %}</th><th>{% translate "File" %}</th><th>{% translate "Matched by" %}</th><th>{% translate "Result" %}</th><th>{% translate "Print resolution" %}</th></tr></thead>
+    <tbody>
+    {% for row in rows %}{% with match=row.match %}
+      <tr{% if match.action == "保留原来的" %} class="keep"{% endif %}>
+        <td><b>{{ match.brand }}</b></td>
+        <td class="file">{{ match.file }}</td>
+        <td>{{ row.how }}</td>
+        <td><span class="badge {% if match.action == '保留原来的' %}warn{% else %}ok{% endif %}">{{ row.action }}</span>{% if row.reason %}<span class="sub">{{ row.reason }}</span>{% endif %}</td>
+        <td class="num">{% if match.old_dpi %}{{ match.old_dpi }} → {% endif %}{{ match.dpi }} dpi</td>
+      </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if plan.unmatched or plan.unreadable or outside %}
+<section class="panel" style="margin-top: 20px;">
+  <h2>{% translate "Not imported" %}</h2>
+  <ul>
+    {% for file, near in plan.unmatched %}<li>{{ file }} — {% translate "no brand of this name in the store master" %}{% if near %} <span class="near">({% translate "closest:" %} {{ near|join:", " }})</span>{% endif %}</li>{% endfor %}
+    {% for file, why in plan.unreadable %}<li>{{ file }} — {{ why }}</li>{% endfor %}
+    {% for match in outside %}<li>{{ match.file }} — {% blocktranslate trimmed with brand=match.brand %}{{ brand }} has no store in your villages{% endblocktranslate %}</li>{% endfor %}
+  </ul>
+  <p class="muted">{% translate "Rename a file after its brand as the store master spells it, then upload it again." %}</p>
+</section>
+{% endif %}
+{% endblock %}

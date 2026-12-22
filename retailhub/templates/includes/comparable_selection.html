@@ -1,0 +1,10 @@
+{% load i18n %}
+<div class="period comparable-period">
+  <span class="label" id="comparable-period-label">{% translate "Comparable Period" %}</span>
+  <div class="week-switch comparable-switch">
+    <details class="week-pick" data-offer-picker="comparable" data-comparable-picker>
+      <summary class="current" data-baseline-display aria-labelledby="comparable-period-label">{% if baseline %}{{ baseline.start_date|date:'Y/m/d' }}–{{ baseline.end_date|date:'Y/m/d' }}{% else %}{% translate "Choose a period" %}{% endif %}</summary>
+      {% include "includes/offer_picker_panel.html" with picker_kind="comparable" lookup=comparable_lookup %}
+    </details>
+  </div>
+</div>

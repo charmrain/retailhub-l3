@@ -1,0 +1,20 @@
+# Code runs in Linux containers: keep LF line endings in the repo and the working tree,
+# even when checked out on Windows. CRLF breaks shell scripts inside the containers.
+* text=auto eol=lf
+
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.pptx binary
+*.potx binary
+*.xlsx binary
+*.ttf  binary
+*.otf  binary
+*.mo   binary
+*.docx binary
+*.zip binary
+*.patch -text

@@ -1,0 +1,20 @@
+# 同比判定的参考案例，同时也是评测数据。
+# 由 Cassandra 提供并维护；以下几条是讨论用的示例，确认后替换。
+# result 取值：stronger / similar / weaker
+cases:
+  - ly: Up to 50% off + extra 10% off 2 pcs
+    ty: Up to 50% off + extra 20% off 2 pcs
+    result: stronger
+    reason: 基础折扣相同，两件额外折扣由 10% 提高到 20%
+  - ly: Up to 60% off + extra 20% off
+    ty: Up to 60% off + extra 10% off
+    result: weaker
+    reason: 基础折扣相同，额外折扣由 20% 降到 10%
+  - ly: Selected items 30% off
+    ty: Selected items 30% off; members enjoy an extra 5% off
+    result: stronger
+    reason: 折扣不变，新增会员额外 5% 优惠
+  - ly: Full-price items 20% off
+    ty: Buy 2 items and enjoy 25% off
+    result: similar
+    reason: 折扣略高，但增加了购买 2 件的门槛，整体力度相近

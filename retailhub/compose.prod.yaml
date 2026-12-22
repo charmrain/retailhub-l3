@@ -1,0 +1,73 @@
+# Production, on top of compose.yaml (docs/deployment.md):
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# On the server, COMPOSE_FILE=compose.yaml:compose.prod.yaml in .env makes that plain `docker compose`,
+# and keeps compose.override.yaml (local development only) out.
+#
+# Data lives in host folders rather than Docker volumes, so no docker command can delete it:
+#   RETAILHUB_DATA_DIR    media/ (POP files, templates, logos)  inbox/  certs/  nginx-logs/
+#   RETAILHUB_BACKUP_DIR  audit/ (daily audit log files)
+# Database storage, backup and restore are managed by Tencent Cloud CDB.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-app: &app
+  build:
+    context: .
+    args:
+      PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+      APT_MIRROR: ${APT_MIRROR:-}
+      SUPERCRONIC_URL: ${SUPERCRONIC_URL:-}
+  env_file: ${RETAILHUB_ENV_FILE:-.env}
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  web:
+    <<: *app
+    # Run migrations once with the deployment account before starting runtime services.
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 120
+    environment:
+      DJANGO_DEBUG: "false"
+      # Only nginx reaches web (no published port), so its X-Real-IP is the client's address.
+      AUDIT_TRUST_PROXY_HEADERS: "true"
+    volumes:
+      - ${RETAILHUB_DATA_DIR:-/srv/retailhub}/media:/app/media
+    expose:
+      - "8000"
+
+  scheduler:
+    <<: *app
+    command: ["supercronic", "/app/deploy/crontab"]
+    environment:
+      DJANGO_DEBUG: "false"
+      AUDIT_EXPORT_DIR: /data/audit-export
+      STORE_CSV_PATH: /data/inbox/stores.csv
+    volumes:
+      # import_brand_logos saves the logos where web reads them
+      - ${RETAILHUB_DATA_DIR:-/srv/retailhub}/media:/app/media
+      - ${RETAILHUB_DATA_DIR:-/srv/retailhub}/inbox:/data/inbox:ro
+      - ${RETAILHUB_BACKUP_DIR:-/srv/retailhub-backup}/audit:/data/audit-export
+    depends_on:
+      web:
+        condition: service_started
+
+  nginx:
+    image: nginx:1.30-alpine
+    environment:
+      RETAILHUB_DOMAIN: ${RETAILHUB_DOMAIN:?set RETAILHUB_DOMAIN in .env}
+    ports:
+      - "${RETAILHUB_HTTP_PORT:-80}:80"
+      - "${RETAILHUB_HTTPS_PORT:-443}:443"
+    volumes:
+      # The image fills in ${RETAILHUB_DOMAIN} and writes the result to conf.d/default.conf.
+      - ./deploy/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${RETAILHUB_DATA_DIR:-/srv/retailhub}/certs:/etc/nginx/certs:ro
+      - ${RETAILHUB_DATA_DIR:-/srv/retailhub}/nginx-logs:/var/log/nginx
+    depends_on:
+      - web
+    restart: unless-stopped
+    logging: *logging

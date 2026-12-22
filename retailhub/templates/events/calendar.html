@@ -1,0 +1,118 @@
+{% extends "events/portal.html" %}
+{% block title %}Pop-up Calendar · Retail Hub{% endblock %}
+{% block shell_class %} calendar-shell{% endblock %}
+{% block content %}
+<a class="mg-back" href="{% url 'maintain' %}">← Maintain</a>
+<header class="page-head">
+  <div>
+    <div class="eyebrow">Suzhou Village · Retail Hub</div>
+    <h1 class="title">Events &amp; Pop-up Calendar</h1>
+    <p class="subtitle"><b>Pop-up</b> · M5.1 · M5.2 · M1.2. Book the three pop-up units week by week. M5.1 and M5.2 can be combined.</p>
+  </div>
+  <div class="head-actions">
+    <div class="cl-role">
+      <span class="meta">View as</span>
+      <div class="seg" aria-label="Current account role">
+        {% if can_approve %}
+          <span class="active" aria-current="true">Pop-up approver</span>
+        {% elif can_book %}
+          <span class="active" aria-current="true">Retail Manager</span>
+        {% else %}
+          <span class="active" aria-current="true">Pop-up Viewer</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="subnav mg-nav" aria-label="Event calendars">
+  <a class="active" aria-current="page" href="{% url 'events:calendar' %}">Pop-up</a>
+  {% for tab in tabs %}<button type="button" data-unavailable="{{ tab }} is coming soon.">{{ tab }}</button>{% endfor %}
+</nav>
+<div class="sc-top">
+  <div class="sc-legend" aria-label="Booking statuses">
+    <span><i class="tbc"></i>TBC</span>
+    <span><i class="conf"></i>Confirmed · slot booked</span>
+    <span><span class="sg-tag">Signed</span>Contract signed back</span>
+    <span><span class="sc-combo">A + B</span>Combined units</span>
+    <span class="meta">Click <b>+</b> to add · click to open</span>
+  </div>
+  <button class="btn" type="button" data-unavailable="Calendar download is coming soon.">
+    {% include "events/icon.html" with icon="download" only %}Download
+  </button>
+</div>
+<div class="sc-layout">
+  <div class="sc-wrap" tabindex="0" role="region" aria-label="Pop-up units by week">
+    <table class="sc-table g-popup">
+      <thead><tr>
+        <th class="sc-wk" scope="col">Week</th>
+        {% for unit in units %}<th scope="col">{{ unit }}</th>{% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr id="{{ row.week.monday|date:'Y-m-d' }}"{% if row.week.monday == current %} class="sc-now"{% endif %}>
+            <td class="sc-wk">
+              <b>Week {{ row.week.week_number }}</b>
+              <span>{{ row.week.monday|date:"n/j" }}–{{ row.ends|date:"n/j" }}</span>
+              {% if row.week.monday == current %}<em>This week</em>{% endif %}
+            </td>
+            {% for cell in row.cells %}
+              <td class="sc-cell{% if cell.locked %} locked{% endif %}{% if row.week.monday < current %} past{% endif %}{% if cell.span > 1 %} span{% endif %}"{% if cell.span > 1 %} colspan="{{ cell.span }}"{% endif %}{% if not cell.locked and can_book and row.week.monday >= current %} data-slot-unit="{{ cell.unit }}"{% endif %}>
+                {% if not cell.locked and can_book and row.week.monday >= current %}
+                  <a class="sc-plus" href="{% url 'events:request' row.week.monday|date:'Y-m-d' cell.unit %}"
+                    aria-label="Request {{ cell.unit }} for week {{ row.week.week_number }}" title="Request a Pop-up booking">+</a>
+                {% endif %}
+                {% for booking in cell.bookings %}
+                  <a class="sc-chip {% if booking.status == 'confirmed' %}conf{% else %}tbc{% endif %}{% if booking.contract_signed %} has-sign{% endif %}"
+                    href="{% url 'events:detail' booking.pk %}"
+                    title="{{ booking.get_status_display }}{% if booking.contract_signed %} · Contract signed back{% endif %}">
+                    {% if booking.contract_signed %}<span class="sg-tag">Signed</span>{% endif %}
+                    {% if can_approve and not booking.merchandise_file %}<span class="mc-flag" title="Merchandise list not provided yet">Merch</span>{% endif %}
+                    <span class="sc-b">
+                      {% if booking.status == "confirmed" %}<span class="sc-lock">{% include "events/icon.html" with icon="lock" only %}</span>{% endif %}
+                      {{ booking.brand }}
+                      {% if booking.target_label %}<i class="sc-t">{{ booking.target_label }}</i>{% endif %}
+                    </span>
+                    {% if booking.units.all|length > 1 %}<span class="sc-combo">{{ booking.unit_label }}</span>{% endif %}
+                  </a>
+                {% endfor %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="4">No business weeks available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <aside class="sc-pool">
+    <div class="pool-h"><b>Waitlist</b><span class="pool-n">{{ waitlist|length }}</span></div>
+    <p class="pool-hint">Brands not selected for their slot.{% if can_book and waitlist %} Drag a proposal to an available slot to request it again.{% endif %}</p>
+    {% if can_book and waitlist %}
+      <p class="pool-hint" id="waitlist-move-status" role="status" hidden></p>
+      <form id="waitlist-resubmit" method="post" hidden>
+        {% csrf_token %}
+        <input type="hidden" name="week">
+        <input type="hidden" name="unit">
+      </form>
+    {% endif %}
+    <div class="pool-list">
+      {% for booking in waitlist %}
+        <div class="pool-entry">
+          <a class="pool-chip" href="{% url 'events:detail' booking.pk %}" draggable="{% if can_book %}true{% else %}false{% endif %}"
+            {% if can_book %}data-resubmit-url="{% url 'events:resubmit' booking.pk %}" data-brand="{{ booking.brand }}"{% if booking.units.all|length > 1 %} data-combined{% endif %}{% endif %}>
+            {% if can_book %}<span class="pc-grip" aria-hidden="true">⋮⋮</span>{% endif %}
+            <div><b>{{ booking.brand }}</b><span>{{ booking.waitlist_target }}{% if booking.units.all|length > 1 %} · {{ booking.unit_label }}{% endif %}</span></div>
+          </a>
+          {% if can_book %}
+            <button class="pool-resubmit" type="button" aria-label="Choose a new slot for {{ booking.brand }}" aria-pressed="false" hidden>Choose slot</button>
+          {% endif %}
+        </div>
+      {% empty %}
+        <div class="pool-empty">No brands waiting.</div>
+      {% endfor %}
+    </div>
+  </aside>
+</div>
+{% if form %}{% include "events/request.html" %}{% endif %}
+{% if booking %}{% include "events/detail.html" %}{% endif %}
+{% endblock %}

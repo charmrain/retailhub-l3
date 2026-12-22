@@ -1,0 +1,239 @@
+import logging
+from datetime import timedelta
+from functools import wraps
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.dateparse import parse_date
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
+
+from apps.accounts.access import allowed_villages, allows
+from apps.audit.events import record_event
+from apps.audit.models import AuditLog
+from apps.stores.models import BusinessCalendarWeek
+
+from .forms import BookingForm, WaitlistMoveForm
+from .models import Booking, POPUP_VILLAGE, Unit
+from .portal import MAINTAIN_CARDS, portal_context
+from .services import SlotUnavailable, confirm, resubmit, set_signed, submit
+
+
+TABS = ("Yi", "The Apartment", "Instore Events", "TMT Support", "AAR")
+logger = logging.getLogger(__name__)
+
+
+def can_view_calendar(user):
+    return user.has_perm("events.view_booking") and allows(allowed_villages(user), POPUP_VILLAGE)
+
+
+def calendar_access(permission="view_booking"):
+    def decorator(view):
+        @login_required
+        @wraps(view)
+        def guarded(request, *args, **kwargs):
+            if not can_view_calendar(request.user) or not request.user.has_perm(f"events.{permission}"):
+                raise PermissionDenied
+            return view(request, *args, **kwargs)
+        return guarded
+    return decorator
+
+
+def calendar_url(week):
+    return reverse("events:calendar") + f"?week={week.isoformat()}#{week.isoformat()}"
+
+
+@login_required
+@require_safe
+def maintain(request):
+    if not can_view_calendar(request.user):
+        raise PermissionDenied
+    return render(request, "events/maintain.html", {
+        **portal_context(request, "maintain", show_maintain=True), "maintain_cards": MAINTAIN_CARDS,
+    })
+
+
+@calendar_access()
+@require_safe
+def calendar(request):
+    try:
+        selected = parse_date(request.GET.get("week", ""))
+    except ValueError:
+        selected = None
+    return render(request, "events/calendar.html", calendar_context(request, selected))
+
+
+def calendar_context(request, selected):
+    today = timezone.localdate()
+    current = today - timedelta(days=today.weekday())
+    start = current - timedelta(weeks=4)
+    if selected:
+        start = min(start, selected)
+    weeks = list(BusinessCalendarWeek.objects.filter(monday__gte=start).order_by("monday"))
+    bookings = Booking.objects.filter(week__in=weeks).exclude(status=Booking.Status.WAITLIST).prefetch_related("units")
+    slots = {}
+    for booking in bookings:
+        booking.target_label = short_target(booking.sales_target)
+        for unit in booking.units.all():
+            slots.setdefault((booking.week_id, unit.code), []).append(booking)
+    rows = []
+    for week in weeks:
+        cells = []
+        units = iter(Unit)
+        for unit in units:
+            items = slots.get((week.monday, unit), [])
+            confirmed = next((item for item in items if item.status == Booking.Status.CONFIRMED), None)
+            span = 1
+            if unit == Unit.M51 and confirmed and len(confirmed.units.all()) == 2:
+                span = 2
+                next(units)  # A confirmed M5.1 + M5.2 booking occupies both adjacent columns.
+            cells.append({
+                "unit": unit, "bookings": items, "locked": confirmed is not None, "span": span,
+            })
+        rows.append({"week": week, "ends": week.monday + timedelta(days=6), "cells": cells})
+    waitlist = Booking.objects.filter(status=Booking.Status.WAITLIST).prefetch_related("units")
+    for booking in waitlist:
+        label = short_target(booking.sales_target)
+        booking.waitlist_target = f"RMB {label}" if label else "—"
+    return {
+        **portal_context(request, "maintain", show_maintain=True),
+        "tabs": TABS, "units": Unit.values, "rows": rows, "current": current,
+        "waitlist": waitlist, "can_book": request.user.has_perm("events.add_booking"),
+        "can_approve": request.user.has_perm("events.approve_booking"),
+    }
+
+
+def short_target(amount):
+    if amount is None:
+        return ""
+    if amount >= 1_000_000:
+        return f"{amount / 1_000_000:.2f}M"
+    if amount >= 1_000:
+        return f"{amount / 1_000:g}K"
+    return str(amount)
+
+
+@calendar_access("add_booking")
+@require_http_methods(["GET", "POST"])
+def request_booking(request, monday, unit):
+    try:
+        day = parse_date(monday)
+    except ValueError as error:
+        raise Http404 from error
+    if day is None or unit not in Unit.values:
+        raise Http404
+    week = get_object_or_404(BusinessCalendarWeek, pk=day)
+    if week.monday + timedelta(days=6) < timezone.localdate():
+        raise Http404
+    form = BookingForm(
+        request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
+        initial={"units": unit},
+    )
+    if request.method == "POST" and form.is_valid():
+        selection = form.cleaned_data["units"]
+        upload = form.cleaned_data["merchandise_file"]
+        fields = {
+            name: value for name, value in form.cleaned_data.items() if name not in {"units", "merchandise_file"}
+        }
+        try:
+            booking = submit(week, request.user, selection, fields, merchandise_file=upload)
+        except SlotUnavailable as error:
+            form.add_error("units", str(error))
+        except OSError:
+            logger.exception("Could not store the merchandise file for a Pop-up booking.")
+            form.add_error("merchandise_file", "Could not save the Excel file. Select it again and retry.")
+        else:
+            messages.success(request, f"{booking.brand} was submitted for approval.")
+            return redirect(calendar_url(week.monday))
+    return render(request, "events/calendar.html", {
+        **calendar_context(request, week.monday),
+        "form": form, "week": week, "week_end": week.monday + timedelta(days=6),
+        "unit": unit, "back_url": calendar_url(week.monday),
+    })
+
+
+@calendar_access()
+@require_safe
+def booking_detail(request, pk):
+    booking = get_object_or_404(
+        Booking.objects.select_related("week", "requested_by", "reviewed_by").prefetch_related("units"), pk=pk,
+    )
+    return render(request, "events/calendar.html", {
+        **calendar_context(request, booking.week_id),
+        "booking": booking, "back_url": calendar_url(booking.week_id),
+    })
+
+
+@calendar_access()
+@require_safe
+@never_cache
+def merchandise_download(request, pk):
+    booking = get_object_or_404(Booking, pk=pk)
+    if not booking.merchandise_file:
+        raise Http404
+    try:
+        attachment = booking.merchandise_file.open("rb")
+    except FileNotFoundError as error:
+        raise Http404 from error
+    try:
+        if request.method == "GET":
+            record_event(
+                AuditLog.Category.EXPORT, "popup_merchandise_downloaded", user=request.user,
+                object_type="events.Booking", object_id=booking.pk,
+            )
+        return FileResponse(attachment, as_attachment=True, filename=booking.merchandise_filename)
+    except Exception:
+        attachment.close()
+        raise
+
+
+@calendar_access("add_booking")
+@require_POST
+def resubmit_booking(request, pk):
+    form = WaitlistMoveForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Choose an available week and unit.")
+        return redirect("events:calendar")
+    day = form.cleaned_data["week"]
+    week = BusinessCalendarWeek.objects.filter(pk=day).first()
+    if week is None or day + timedelta(days=6) < timezone.localdate():
+        messages.error(request, "Choose a current or future calendar slot.")
+        return redirect("events:calendar")
+    booking = get_object_or_404(Booking, pk=pk)
+    try:
+        resubmit(booking, request.user, week, form.cleaned_data["unit"])
+    except SlotUnavailable as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f"{booking.brand} was resubmitted for approval.")
+    return redirect(calendar_url(day))
+
+
+@calendar_access("approve_booking")
+@require_POST
+def approve(request, pk):
+    booking = get_object_or_404(Booking, pk=pk)
+    try:
+        confirm(booking, request.user, expected_slot=request.POST.get("slot"))
+    except SlotUnavailable as error:
+        messages.error(request, str(error))
+        return redirect("events:detail", pk=pk)
+    messages.success(request, f"{booking.brand} is confirmed.")
+    return redirect(calendar_url(booking.week_id))
+
+
+@calendar_access("approve_booking")
+@require_POST
+def contract(request, pk):
+    booking = get_object_or_404(Booking, pk=pk)
+    try:
+        set_signed(booking, request.user, request.POST.get("signed") == "1")
+    except SlotUnavailable as error:
+        messages.error(request, str(error))
+    return redirect("events:detail", pk=pk)

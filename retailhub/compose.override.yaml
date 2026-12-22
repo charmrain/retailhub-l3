@@ -1,0 +1,47 @@
+# Local development only; production explicitly selects compose.prod.yaml instead.
+services:
+  db:
+    image: mysql:8.0.30
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_as_cs
+      # Local migrations run as the development account; no SUPER grant is needed.
+      - --log-bin-trust-function-creators=1
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-retailhub}
+      MYSQL_USER: ${MYSQL_USER:-retailhub}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD for local MySQL}
+      TZ: Asia/Shanghai
+    volumes:
+      - mysqldata:/var/lib/mysql
+    ports:
+      - "127.0.0.1:${MYSQL_LOCAL_PORT:-13306}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=TCP -h 127.0.0.1 -u $$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  web:
+    build:
+      args:
+        INSTALL_DEV: "true"
+        INSTALL_SUPERCRONIC: "false"
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    environment:
+      DJANGO_DEBUG: "true"
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
+    volumes:
+      - .:/app
+      - /app/staticfiles
+    ports:
+      - "${RETAILHUB_DEV_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysqldata:

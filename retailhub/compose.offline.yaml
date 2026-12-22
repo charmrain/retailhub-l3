@@ -1,0 +1,87 @@
+# Ubuntu offline release. Use this file alone; do not load compose.override.yaml.
+name: retailhub
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-app-env: &app-env
+  DJANGO_DEBUG: "false"
+  MYSQL_HOST: db
+  MYSQL_PORT: "3306"
+  STORE_CSV_PATH: /data/inbox/stores.csv
+
+x-app: &app
+  image: ${RETAILHUB_IMAGE:?set RETAILHUB_IMAGE in .env}
+  pull_policy: never
+  env_file: .env
+  restart: unless-stopped
+  logging: *logging
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: mysql:8.0.30
+    pull_policy: never
+    env_file: mysql.env
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-retailhub}
+      MYSQL_USER: ${MYSQL_USER:-retailhub}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_HOST: "%"
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_as_cs
+      - --log-bin-trust-function-creators=1
+    volumes:
+      - ${RETAILHUB_DATA_DIR:-/data/retailhub}/mysql:/var/lib/mysql
+      - ./deploy/mysql-runtime-grants.sh:/docker-entrypoint-initdb.d/10-runtime-grants.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    logging: *logging
+
+  web:
+    <<: *app
+    environment:
+      <<: *app-env
+      AUDIT_TRUST_PROXY_HEADERS: "true"
+    volumes:
+      - ${RETAILHUB_DATA_DIR:-/data/retailhub}/media:/app/media
+      - ${RETAILHUB_DATA_DIR:-/data/retailhub}/inbox:/data/inbox:ro
+
+  scheduler:
+    <<: *app
+    command: ["supercronic", "/app/deploy/crontab"]
+    environment:
+      <<: *app-env
+      AUDIT_EXPORT_DIR: /data/audit-export
+    volumes:
+      - ${RETAILHUB_DATA_DIR:-/data/retailhub}/media:/app/media
+      - ${RETAILHUB_DATA_DIR:-/data/retailhub}/inbox:/data/inbox:ro
+      - ${RETAILHUB_BACKUP_DIR:-/data/retailhub-backup}/audit:/data/audit-export
+
+  nginx:
+    image: nginx:1.30-alpine
+    pull_policy: never
+    environment:
+      RETAILHUB_DOMAIN: ${RETAILHUB_DOMAIN:?set RETAILHUB_DOMAIN in .env}
+    ports:
+      - "${RETAILHUB_HTTP_PORT:-80}:80"
+      - "${RETAILHUB_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${RETAILHUB_DATA_DIR:-/data/retailhub}/certs:/etc/nginx/certs:ro
+      - ${RETAILHUB_DATA_DIR:-/data/retailhub}/nginx-logs:/var/log/nginx
+    depends_on:
+      - web
+    restart: unless-stopped
+    logging: *logging

@@ -1,0 +1,59 @@
+# Retail Hub behind HTTPS (system design 12). compose.prod.yaml mounts this as a template: when the
+# container starts, the nginx image fills in ${RETAILHUB_DOMAIN} and writes conf.d/default.conf.
+# Certificate for that name: RETAILHUB_DATA_DIR/certs/fullchain.pem and privkey.pem.
+
+server_tokens off;
+
+# The access log is the second, independent record of who used the site (system design 13.1):
+# real client address, timing and host. deploy/logrotate.conf rotates it on the host. It is set in
+# each server: the image's nginx.conf already has one at http level, which would log everything twice.
+log_format retailhub '$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent '
+                     '"$http_referer" "$http_user_agent" rt=$request_time host=$host';
+
+# Plain HTTP only redirects.
+server {
+    listen 80 default_server;
+    server_name _;
+    access_log /var/log/nginx/access.log retailhub;
+    return 301 https://${RETAILHUB_DOMAIN}$request_uri;
+}
+
+# A request for any other name (or a bare IP address) is refused in the TLS handshake.
+server {
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${RETAILHUB_DOMAIN};
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    access_log /var/log/nginx/access.log retailhub;
+
+    client_max_body_size 20m;  # POP templates and Excel files uploaded in the admin
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Everything goes to Django, including /static/ (whitenoise) and downloads. There is deliberately
+    # no /media/ location: generated POP files are only handed out by Django, which checks the user's
+    # permission and writes the audit record first.
+    location / {
+        proxy_pass http://web:8000;
+        proxy_set_header Host              $http_host;
+        proxy_set_header X-Real-IP         $remote_addr;  # the audit log's IP (AUDIT_TRUST_PROXY_HEADERS)
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_connect_timeout 10s;
+        proxy_send_timeout    120s;
+        proxy_read_timeout    120s;  # = gunicorn --timeout; POP generation runs within the request
+    }
+}

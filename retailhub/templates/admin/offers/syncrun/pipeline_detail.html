@@ -1,0 +1,37 @@
+{% load unfold %}
+{% if pipeline_steps %}
+  {% component "unfold/components/card.html" with title="本次全链路运行" description="前两步成功提交后才运行 AI；AI 失败不会回滚已写入的源表、业务 Offer 或水位。" %}
+    <div id="rh-pipeline-detail"{% if original.status == 'running' %} data-progress-url="{% url 'admin:offers_syncrun_progress' original.pk %}"{% endif %}>
+      {% include "admin/offers/syncrun/pipeline_steps.html" with steps=pipeline_steps only %}
+      {% if original.status == 'running' %}
+        <p role="status" data-poll-status>后台执行中，离开页面不会取消。若 Web 容器重启，任务可能中断；请先核对运行记录和待处理结果，再决定是否重试。</p>
+      {% endif %}
+      <a href="{% url 'admin:offers_syncrun_changelist' %}" class="underline">返回运行记录</a>
+    </div>
+  {% endcomponent %}
+  <script>
+    (function () {
+      const panel = document.getElementById('rh-pipeline-detail');
+      const url = panel.dataset.progressUrl;
+      if (!url) return;
+      async function refresh() {
+        try {
+          const response = await fetch(url, {cache: 'no-store'});
+          if (!response.ok) throw new Error('Progress unavailable');
+          const data = await response.json();
+          for (const step of data.steps) {
+            const item = panel.querySelector('[data-pipeline-step="' + step.key + '"]');
+            item.querySelector('[data-step-status]').textContent = step.status_label;
+            item.querySelector('[data-step-summary]').textContent = step.summary;
+          }
+          if (data.status !== 'running') { window.location.reload(); return; }
+        } catch (error) {
+          panel.querySelector('[data-poll-status]').textContent = '暂时无法刷新运行进度。请手动刷新详情；不要仅因页面提示重复运行。';
+          return;
+        }
+        window.setTimeout(refresh, 3000);
+      }
+      window.setTimeout(refresh, 500);
+    })();
+  </script>
+{% endif %}

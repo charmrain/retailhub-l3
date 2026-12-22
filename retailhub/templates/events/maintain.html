@@ -1,0 +1,24 @@
+{% extends "events/portal.html" %}
+{% block title %}Maintain · Retail Hub{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <div class="eyebrow">Suzhou Village · Retail Hub</div>
+    <h1 class="title">Maintain</h1>
+    <p class="subtitle">Record and update information here, once. Weekly Review, Brand 360 and QBM read it automatically.</p>
+  </div>
+</header>
+<section class="mg-grid" aria-label="Maintain workspaces">
+  <a class="mg-tile" href="{% url 'events:calendar' %}">
+    <div class="mg-top"><span class="mg-ico">{% include "events/icon.html" with icon="peak" only %}</span><span class="mg-arrow" aria-hidden="true">→</span></div>
+    <h2>Events &amp; Pop-up Calendar</h2>
+    <div class="mg-sub">Pop-up · Yi · The Apartment · Instore Events · TMT Support</div>
+  </a>
+  {% for icon, name in maintain_cards %}
+    <article class="mg-tile soon">
+      <div class="mg-top"><span class="mg-ico">{% include "events/icon.html" with icon=icon only %}</span><span class="mg-tag">Coming soon</span></div>
+      <h2>{{ name }}</h2>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

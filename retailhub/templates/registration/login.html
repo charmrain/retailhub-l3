@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Sign in" %} · Retail Hub{% endblock %}
+{% block workspace_label %}<span class="hub-tagline">it's really a hub NOW</span>{% endblock %}
+
+{% block auth_content %}
+{% url 'accounts:access_request' as access_request_url %}
+<div class="brand-wordmark">Retail Hub</div>
+<h1 class="auth-title">{% if next == access_request_url %}{% translate "Request access" %}{% else %}{% translate "Sign in" %}{% endif %}</h1>
+{% if ldap_enabled %}<p>{% translate "Use your corporate AD account and password." %}</p>{% endif %}
+{% if form.errors %}
+  {% if form.non_field_errors %}
+    {% for error in form.non_field_errors %}<p class="callout bad">{{ error }}</p>{% endfor %}
+  {% else %}<p class="callout bad">{% translate "The user name or password is not right. Please try again." %}</p>{% endif %}
+{% endif %}
+<form method="post" class="auth-form">
+  {% csrf_token %}
+  <div class="field">
+    <label for="id_username">{% translate "User name" %}</label>
+    <input type="text" name="username" id="id_username" autocomplete="username" required autofocus>
+  </div>
+  <div class="field">
+    <label for="id_password">{% translate "Password" %}</label>
+    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+  </div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="lg">{% translate "Sign in" %}</button>
+</form>
+{% if next != access_request_url %}
+  <a class="auth-access-link" href="{{ access_request_url }}">{% translate "Request access" %}</a>
+{% endif %}
+{% endblock %}

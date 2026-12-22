@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Brand Logo" %} · Retail Hub{% endblock %}
+
+{% block head %}
+<style>
+  .table-wrap { max-height: calc(100vh - 120px); }
+  table.data td.brand { min-width: 160px; }
+  table.data td.brand a { font-weight: 600; color: var(--fg); }
+  table.data td.logo { min-width: 200px; }
+  table.data tr.row-link { cursor: pointer; }
+  .logo-cell { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  .logo-cell img { display: block; height: 32px; max-width: 200px; object-fit: contain; object-position: left center; background: #fff; }
+  .logo-none { color: var(--muted); }
+  .result-count { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .filterbar select { height: 36px; }
+  @media (max-width: 640px) { table.data td.logo { min-width: 140px; } .logo-cell img { max-width: 140px; } }
+  /* Upload (Cassandra's v11 Brand LOGO box) and what prints well, side by side above the list. */
+  .logo-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+  @media (max-width: 860px) { .logo-top { grid-template-columns: minmax(0, 1fr); } }
+  .logo-upload { display: grid; gap: 10px; }
+  .logo-upload .file-name { margin: 0; }
+  .logo-upload .help { margin: 0; font-size: 12px; color: var(--muted); }
+  .logo-upload button { justify-self: start; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% translate "Brand Logo" %}</h1>
+    <p class="lead">{% translate "The brand logos printed on POPs, one per brand: upload it once and every store of the brand, in Shanghai and Suzhou, pop-ups included, uses it." %}</p>
+  </div>
+</div>
+
+{% if can_change %}
+<div class="logo-top">
+  <section class="panel">
+    <h2>{% translate "Upload brand logos" %}</h2>
+    <form method="post" action="{% url 'logos:batch' %}" enctype="multipart/form-data" class="logo-upload">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label class="dropzone">
+        <input type="file" name="file" accept=".png,.jpg,.jpeg,.webp,.svg,.avif,.zip" required data-file-input>
+        <span>{% translate "＋ Upload file" %}</span>
+      </label>
+      <p class="file-name" data-file-name>{% translate "No file selected" %}</p>
+      <p class="help">{% translate "PNG, JPG, SVG or a ZIP of them, each file named after its brand. You see what matched before anything is saved." %} {% translate "One brand at a time: click it in the list below." %}</p>
+      <button type="submit" class="secondary">{% translate "Match to brands" %}</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>{% translate "Logos that print well" %}</h2>
+    {% include "pop/_logo_tips.html" %}
+  </section>
+</div>
+{% endif %}
+
+<form method="get" class="filterbar" data-autosubmit>
+  <input type="hidden" name="week" value="{{ week|date:'Y-m-d' }}">
+  {% if request.GET.status %}<input type="hidden" name="status" value="{{ request.GET.status }}">{% endif %}
+  <div class="field grow">
+    <label for="search">{% translate "Brand" %}</label>
+    <input id="search" name="search" type="search" value="{{ search }}" placeholder="{% translate 'Search brand' %}" autocomplete="off" data-live-filter="#logo-table">
+  </div>
+  {% include "includes/multi_select.html" with choice=village_choice %}
+  <div class="field">
+    <label for="offer">{% translate "This period's offer" %}</label>
+    <select id="offer" name="offer">
+      <option value="">{% translate "All brands" %}</option>
+      <option value="1"{% if offer_only %} selected{% endif %}>{% translate "Only brands with an offer this period" %}</option>
+    </select>
+  </div>
+  <noscript><button type="submit" class="secondary">{% translate "Filter" %}</button></noscript>
+  {% if filtered %}<a class="reset" href="?week={{ week|date:'Y-m-d' }}">{% translate "Clear filters" %}</a>{% endif %}
+</form>
+
+<nav class="stats" aria-label="{% translate 'Filter by logo status' %}">
+  {% for chip in chips %}
+    <a class="stat {{ chip.tone }}{% if chip.active %} active{% endif %}" href="?{{ chip.query }}"{% if chip.active %} aria-current="true"{% endif %}>
+      <span class="value">{{ chip.count }}</span><span class="label">{{ chip.label }}</span>
+    </a>
+  {% endfor %}
+</nav>
+
+<p class="result-count">{% if status_label %}{% blocktranslate trimmed with status=status_label %}“{{ status }}”:{% endblocktranslate %} {% endif %}{% blocktranslate trimmed with count=rows|length %}<span data-shown>{{ count }}</span> brands.{% endblocktranslate %} {% if can_change %}{% translate "Click a brand to upload or adjust its logo; click a count above to filter by it, again to clear." %}{% else %}{% translate "Click a brand to see its logo; click a count above to filter by it, again to clear." %}{% endif %}</p>
+
+<div class="table-wrap">
+  <table class="data" id="logo-table">
+    <thead>
+      <tr><th>{% translate "Brand" %}</th><th>{% translate "Logo (as printed)" %}</th><th>{% translate "Status" %}</th><th>{% translate "Print resolution" %}</th><th>{% translate "Display size" %}</th><th>{% translate "Updated" %}</th></tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}{% with brand=row.brand %}
+      <tr class="row-link" data-brand="{{ brand.name|lower }}" data-href="{{ row.url }}">
+        <td class="brand"><a href="{{ row.url }}">{{ brand.name }}</a><span class="sub">{{ brand.villages|join:", " }}{% if brand.has_popup %} · {% translate "pop-ups included" %}{% endif %} · {% blocktranslate trimmed with count=brand.stores|length %}{{ count }} stores{% endblocktranslate %}</span></td>
+        <td class="logo">
+          <div class="logo-cell">
+          {% if brand.has_logo and brand.logo.digest %}<img src="{% url 'logos:picture' brand.logo.digest %}" alt="{{ brand.name }} Logo" loading="lazy">
+          {% elif brand.has_logo %}<span class="logo-none">{% translate "Picture on its way" %}</span>{% else %}<span class="logo-none">—</span>{% endif %}
+          </div>
+        </td>
+        <td><div class="badges">{% for key in brand.statuses %}<span class="badge {% if key == 'ok' %}ok{% elif key == 'missing' %}bad{% else %}warn{% endif %}">{% if key == "ok" %}{% translate "OK" %}{% elif key == "missing" %}{% translate "No logo" %}{% elif key == "lowres" %}{% translate "Low resolution" %}{% else %}{% translate "May be a solid block" %}{% endif %}</span>{% endfor %}</div></td>
+        <td class="num">{% if brand.dpi %}{% blocktranslate trimmed with dpi=brand.dpi %}about {{ dpi }} dpi{% endblocktranslate %}{% else %}—{% endif %}</td>
+        <td class="num">{{ brand.scale }}%</td>
+        <td class="num">{% if brand.has_logo and brand.logo.updated_at %}{{ brand.logo.updated_at|date:"Y-m-d" }}<span class="sub">{% if brand.logo.manual %}{% translate "Uploaded" %}{% else %}{% translate "Old brand data (DWH)" %}{% endif %}</span>{% else %}—{% endif %}</td>
+      </tr>
+    {% endwith %}{% endfor %}
+      <tr class="no-match"{% if rows %} hidden{% endif %}><td colspan="6" class="empty">{% translate "No brands match." %}</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% load i18n l10n %}
+{% with change=offer.upstream_review %}
+<details class="upstream-review">
+  <summary>{% if change.text_changed %}{% translate "Upstream copy changed · review needed" %}{% else %}{% translate "Upstream dates changed · review needed" %}{% endif %}</summary>
+  {% if change.dates_changed %}
+    <p>{% translate "Previous validity dates" %}: {{ change.before.start }} – {{ change.before.end }}<br>
+       {% translate "New validity dates" %}: {{ offer.submission.validity }}</p>
+  {% endif %}
+  {% if change.text_changed %}
+    <p><strong>{% translate "Previous store input" %}</strong><br>{{ change.before.text|linebreaksbr }}</p>
+    <p><strong>{% translate "Updated store input" %}</strong><br>{{ offer.submission.offer_text|linebreaksbr }}</p>
+  {% endif %}
+  <p><strong>{% translate "Current Master Offer" %}</strong><br>{{ offer.master_cn|linebreaksbr }}<br>{{ offer.master_en|linebreaksbr }}</p>
+  {% if change.draft_status == "ready" %}
+    <p><strong>{% translate "New AI draft (not in use)" %}</strong><br>
+      {% if change.draft.is_offer %}{{ change.draft.standardized_cn|linebreaksbr }}<br>{{ change.draft.standardized_en|linebreaksbr }}{% else %}{% translate "(No offer this period)" %}{% endif %}</p>
+  {% elif change.draft_status == "failed" %}
+    <p class="err">{% translate "AI draft generation failed:" %} {{ change.error }}</p>
+  {% elif change.draft_status == "pending" %}
+    <p>{% translate "Waiting for a new AI draft." %}</p>
+    {% if change.error %}<p class="err">{% translate "AI draft generation failed:" %} {{ change.error }}</p>{% endif %}
+  {% endif %}
+  {% if can_edit and row.reviewable %}
+    <form method="post" action="{% url 'offers:confirm' offer.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="source_version" value="{{ offer.submission.source_version|unlocalize }}">
+      <input type="hidden" name="source_review_version" value="{{ change.version|unlocalize }}">
+      <input type="hidden" name="next" value="{{ back }}#offer-{{ offer.pk }}">
+      {% if change.draft_status == "ready" %}<button class="secondary" name="source_action" value="adopt">{% translate "Adopt AI draft" %}</button>{% endif %}
+      {% if change.draft_status == "failed" %}<button class="secondary" name="source_action" value="retry">{% translate "Retry AI draft" %}</button>{% endif %}
+      <button class="secondary" name="source_action" value="keep">{% translate "Keep current Master Offer" %}</button>
+    </form>
+    <p>{% translate "Use Edit to save your own copy." %}</p>
+  {% endif %}
+</details>
+{% endwith %}

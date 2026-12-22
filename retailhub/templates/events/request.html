@@ -1,0 +1,53 @@
+<dialog class="booking-dialog" open aria-labelledby="booking-dialog-title" data-return-url="{{ back_url }}">
+  <form class="booking-dialog-content" method="post" enctype="multipart/form-data">
+    <header class="booking-dialog-header">
+      <div>
+        <h2 id="booking-dialog-title">Request a Pop-up booking</h2>
+        <p>{{ unit }} · Week {{ week.week_number }} ({{ week.monday|date:"n/j" }}–{{ week_end|date:"n/j" }})</p>
+      </div>
+      <a class="booking-dialog-close" href="{{ back_url }}" aria-label="Close booking request">×</a>
+    </header>
+    <div class="booking-dialog-body">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="booking-fields">
+        {% for field in form %}
+          {% if field.widget_type != "checkbox" and field.name != "notes" and field.name != "merchandise_file" %}
+            <div class="booking-field">
+              {{ field.label_tag }}{{ field }}
+              {{ field.errors }}
+            </div>
+          {% endif %}
+        {% endfor %}
+        <div class="booking-field booking-field-wide merchandise-upload">
+          {{ form.merchandise_file.label_tag }}
+          {{ form.merchandise_file }}
+          <small id="merchandise-upload-help">One Excel file (.xlsx or .xls), under 50 MB.</small>
+          {{ form.merchandise_file.errors }}
+        </div>
+        <fieldset class="booking-other booking-field-wide">
+          <legend>Other information</legend>
+          <div class="booking-check-list">
+            {% for field in form %}
+              {% if field.widget_type == "checkbox" %}
+                <label class="booking-check">{{ field }} {{ field.label }}</label>
+                {{ field.errors }}
+              {% endif %}
+            {% endfor %}
+          </div>
+          <div class="booking-field">
+            {{ form.notes.label_tag }}{{ form.notes }}
+            {{ form.notes.errors }}
+          </div>
+        </fieldset>
+      </div>
+      <datalist id="popup-brand-suggestions">
+        {% for brand in form.brand_suggestions %}<option value="{{ brand }}">{% endfor %}
+      </datalist>
+    </div>
+    <footer class="booking-dialog-footer">
+      <a class="btn" href="{{ back_url }}">Cancel</a>
+      <button class="btn primary" type="submit">Submit request</button>
+    </footer>
+  </form>
+</dialog>

@@ -1,0 +1,22 @@
+{% extends 'admin/ai/standardization/base.html' %}
+{% block body %}
+<div class="bar"><h2>{{ event.brand }} · {{ event.label }}</h2>{% if event.offer_id %}<a href="{% url 'admin:copy_events' %}?offer={{ event.offer_id }}">Offer #{{ event.offer_id }} 全部记录</a>{% endif %}</div>
+<small>{{ event.created_at|date:'Y-m-d H:i:s' }} · {{ event.source_label }} · {{ event.event_id }} · {{ event.village_id }} {{ event.lease_id }} </small>
+<article><div class="bar"><h3>原始输入　{{ event.source_id }} {% if event.source_version %}v{{ event.source_version }}{% endif %}</h3><small>{{ data.from }} {{ data.until }}</small></div><div class="lines">{{ data.original }}</div>
+{% if data.source_before %}<p class="sub">上一次源稿：{{ data.source_before.text }}</p>{% endif %}</article>
+{% if data.draft %}<article><h3>上游 AI 草稿（复核时）</h3>{{ data.draft.standardized_cn }}<br>{{ data.draft.standardized_en }}</article>{% endif %}
+<div class="grid2">{% for label,copy in copies %}<article><h3>{{ label }}</h3>{% if copy %}<div class="lines">{{ copy.cn|default:'（空）' }}<br>{{ copy.en }}</div>{% if copy.promote != None %}<small>出 POP：{{ copy.promote|yesno:'是,否' }}</small>{% endif %}{% else %}<p class="sub">无可核实记录</p>{% endif %}</article>{% endfor %}</div>
+{% for label,lang,changes in diffs %}<p><b>{{ label }} · {{ lang|upper }}</b>　{% for old,new,op in changes %}{% if op == 'equal' %}{{ old }}{% else %}<del class="diff-out">{{ old }}</del><ins class="diff-in">{{ new }}</ins>{% endif %}{% endfor %}</p>{% endfor %}
+{% if data.possible_fact_change %}<p class="warn">数字或适用条件可能改变，不自动归纳为通用规则。</p>{% endif %}
+{% if event.kind == 'review' %}<p><b>人工原因：</b>{{ event.reason|default:'未分类' }} · {{ data.note|default:'未填写' }}</p><p><b>程序记录：</b>{{ evidence }} · 变化字段：{{ data.changed|join:'、'|default:'无' }} · {% if event.selectable %}可作为归纳候选{% else %}不自动推广{% endif %}</p>{% endif %}
+{% for flag in data.flags %}<p>{{ flag.code }} · {{ flag.message }}</p>{% endfor %}{% for msg in data.warnings %}<p>{{ msg }}</p>{% endfor %}
+{% if logs %}{% for correction in data.corrections %}<p>固定用语修正：{{ correction.alias }} → {{ correction.replacement }} · {{ correction.count }} 处</p>{% endfor %}{% endif %}
+{% if data.output %}<details><summary>优惠结构、标签和备注</summary><p>标签：{{ data.output.tags|join:'、'|default:'无' }}</p>
+{% for offer in data.output.mechanics %}<p>{{ offer.type }} · {{ offer.scope|default:'—' }} · {{ offer.condition|default:'—' }} · {{ offer.value|default_if_none:'—' }} {{ offer.unit|default:'' }}{% if offer.is_up_to %}（最高）{% endif %}</p>{% endfor %}
+{% for note in data.output.notes %}<p>{{ note }}</p>{% endfor %}</details>{% endif %}
+{% if data.error %}<p class="warn">{% if logs %}{{ data.error }}{% else %}调用失败，请联系运维。{% endif %}</p>{% endif %}
+{% if current %}<article><h3>当前 Master · {% if source %}<a href="{% url 'admin:copy_event' source.event_id %}">查看来源</a>{% else %}来源未核实{% endif %}</h3>{{ current.master_cn|default:'（空）' }}<br>{{ current.master_en }}</article>{% endif %}
+{% for item in links %}<a href="{% url 'admin:copy_event' item.event_id %}">{% if item.event_id == event.prior_event_id %}前稿{% else %}关联草稿{% endif %} · {{ item.created_at|date:'Y-m-d H:i:s' }}</a>　{% endfor %}
+<p class="sub">{{ event.prompt_version|default:'版本未核实' }} · {{ data.model }} · {{ data.trigger }} {{ data.batch|default:'' }}</p>
+{% if logs %}<small>规则包：{{ event.bundle_id|default:'未核实' }}</small>{% for attempt in attempts %}<p>第 {{ attempt.attempt }} 次 · {{ attempt.get_status_display }} · <a href="{% url 'admin:ai_aicalllog_change' attempt.pk %}">调用 #{{ attempt.pk }}</a>　<a href="{% url 'admin:copy_prompt' %}?call_id={{ attempt.pk }}">当次指令</a></p>{% endfor %}{% endif %}
+{% endblock %}

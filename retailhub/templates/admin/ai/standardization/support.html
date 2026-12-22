@@ -1,0 +1,1 @@
+<small>{{ when }}有效支持 {{ proof.valid }} / {{ proof.total }}{% if proof.valid < proof.total %} · 失效证据仅作历史引用{% endif %}{% if proof.basis == 'independent' %} · 独立业务依据{% if proof.independent_basis %}：{{ proof.independent_basis }}{% endif %}{% endif %}</small>

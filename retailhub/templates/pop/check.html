@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% load assets i18n %}
+
+{% block title %}{% if template.pending %}{% translate "Check the trial pages" %}{% else %}{% translate "Adjust template" %}{% endif %} · {{ template.name }} · Retail Hub{% endblock %}
+
+{% block head %}
+<style>
+  .check-head { align-items: flex-start; }
+  .check-head .right { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+  .check-head form { margin: 0; }
+  .verdict { display: grid; gap: 8px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 16px; }
+  .verdict.ok { background: #ecfdf3; border-color: #a7f3c4; }
+  .verdict.adjust, .verdict.failed { background: #fffbeb; border-color: #fde68a; }
+  .verdict.checking { background: var(--surface-2); }
+  .verdict .line { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .verdict .line b { font-size: 16px; font-weight: 600; }
+  .verdict.ok .line b { color: #166534; } .verdict.adjust .line b { color: #92400e; }
+  .verdict .line form { margin: 0; }
+  .verdict ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; }
+  .verdict li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .verdict li form { margin: 0; display: inline; }
+  .verdict .notes { font-size: 12px; color: var(--muted); }
+  .check-top { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(0, 5fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .check-top { grid-template-columns: minmax(0, 1fr); } }
+  .area-panel { display: grid; gap: 12px; }
+  .read-frame { position: relative; width: 100%; max-width: 360px; margin: 0 auto; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden;
+                background: var(--surface-2); touch-action: none; user-select: none; }
+  .read-frame img { display: block; width: 100%; height: auto; pointer-events: none; }
+  .read-frame .ph { display: grid; place-items: center; aspect-ratio: 210 / 297; color: var(--muted); font-size: 13px; padding: 12px; text-align: center; }
+  .area-box { position: absolute; border: 2px dashed #d97706; background: rgba(217, 119, 6, .06); box-sizing: border-box; }
+  .area-box .h { position: absolute; background: #d97706; border: 2px solid #fff; border-radius: 6px; }
+  .area-box .h.t, .area-box .h.b { left: 50%; width: 40px; height: 12px; margin-left: -20px; cursor: ns-resize; }
+  .area-box .h.t { top: -7px; } .area-box .h.b { bottom: -7px; }
+  .area-box .h.l, .area-box .h.r { top: 50%; width: 12px; height: 40px; margin-top: -20px; cursor: ew-resize; }
+  .area-box .h.l { left: -7px; } .area-box .h.r { right: -7px; }
+  .area-box[data-locked] .h { display: none; }
+  .ov-logo { position: absolute; border: 1.5px dashed #2563eb; pointer-events: none; box-sizing: border-box; }
+  .hint { margin: 0; font-size: 12px; color: var(--muted); }
+  .choice { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .choice > span:first-child { width: 64px; flex: none; color: var(--fg-2); }
+  .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+  .seg button { height: 30px; padding: 0 14px; border: 0; border-radius: 0; background: var(--surface); color: var(--fg-2); font-weight: 400; font-size: 13px; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .dirty { font-size: 12px; color: #92400e; }
+  button.link { height: auto; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 400; font-size: 13px; }
+  button.link:hover { text-decoration: underline; filter: none; }
+  .trial { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  @media (max-width: 600px) { .trial { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+  .trial-card { display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .sheet { position: relative; display: block; width: 100%; height: auto; padding: 0; aspect-ratio: 210 / 297; overflow: hidden; border: 1px solid var(--line-strong);
+           border-radius: 6px; background: var(--surface); cursor: zoom-in; }
+  .sheet:hover { filter: none; border-color: var(--fg-2); }
+  .sheet img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sheet .tag { position: absolute; left: 6px; top: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(9, 9, 11, .62); color: #fff; font-size: 11px; }
+  .sheet.loading img { opacity: .55; }
+  .trial-card .meta { display: grid; gap: 3px; font-size: 12px; min-width: 0; }
+  .trial-card .meta b { font-size: 13px; }
+  .trial-card .sizes { color: var(--muted); }
+  .problems { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 12px; }
+  .problems li { display: flex; gap: 6px; align-items: baseline; }
+  .problems .badge { flex: none; }
+  .more { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+  @media (max-width: 900px) { .more { grid-template-columns: minmax(0, 1fr); } }
+  .reading table { width: 100%; font-size: 13px; border-collapse: collapse; }
+  .reading th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 10px 4px 0; vertical-align: top; white-space: nowrap; }
+  .reading td { padding: 4px 0; }
+  .feedback form { display: grid; gap: 8px; }
+  .feedback textarea { min-height: 64px; }
+  {% include "pop/_lightbox_style.html" %}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head check-head">
+  <div>
+    <h1>{% if template.pending %}{% translate "Check the trial pages" %}{% else %}{% translate "Adjust template" %}{% endif %} · {{ template.name }}</h1>
+    <p class="lead">
+      {% if template.pending %}<span class="badge warn">{% translate "To confirm" %}</span> {% translate "It joins the template list once confirmed; until then only the uploader and administrators see it." %}
+      {% elif template.is_active %}<span class="badge ok">{% translate "In use" %}</span> {% translate "Saved settings apply to POPs made from now on; generate the ones already made again on POP Generator." %}
+      {% else %}<span class="badge">{% translate "Disabled" %}</span>{% endif %}
+    </p>
+  </div>
+  <div class="right">
+    {% if can_change and template.pending %}
+    <form method="post" action="{% url 'pop:template_discard' template.pk %}" data-confirm="{% translate 'Discarding deletes this template and its file. Discard it?' %}">
+      {% csrf_token %}{% for name, value in scope_fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      <button type="submit" class="secondary">{% translate "Discard" %}</button>
+    </form>
+    {% endif %}
+    <a href="{{ back }}">{% translate "Back to POP Generator" %}</a>
+  </div>
+</div>
+
+<div class="verdict {{ verdict.state }}"{% if busy %} data-check-status="{{ status_url }}"{% if verdict.state == "checking" %} data-preview-waiting{% endif %}{% endif %}>
+  <div class="line">
+    {% if verdict.state == "checking" %}<b>{% translate "Laying out and checking…" %}</b><span class="muted">{% translate "About a minute; the page updates itself. Meanwhile drag the box to see quick sketches." %}</span>
+    {% elif verdict.state == "failed" %}<b>{% translate "Trial preview could not be generated." %}</b><span class="muted">{{ template.preview_note }}</span>{% if can_change %}<span class="muted">{% translate "Use Save and check again to retry." %}</span>{% endif %}
+    {% elif verdict.state == "ok" %}<b>{% translate "Ready to use" %}</b>{% if review.status == "ready" %}<span class="muted">{% translate "Neither the checks nor the AI found anything to change" %}</span>{% elif review.note %}<span class="muted">{{ review.note }}</span>{% endif %}
+    {% else %}<b>{% translate "Better adjust first" %}</b><span class="muted">{% translate "The problems below affect the print; it can still be used as it is" %}</span>{% endif %}
+    {% if template.preview_status == "ready" and review.status == "pending" %}<span class="muted">{% translate "AI feedback is pending and does not prevent confirmation." %}</span>{% endif %}
+    {% if can_change and template.pending and frame and verdict.state != "ok" and verdict.state != "adjust" %}
+      <span class="muted">{% translate "You can use this template now. Trial previews are optional." %}</span>
+    {% endif %}
+  </div>
+  {% if verdict.reasons %}
+  <ul>{% for reason in verdict.reasons %}
+    <li><span>{{ reason.text }}</span>
+      {% if can_change and reason.fix %}
+      <form method="post" action="{% url 'pop:template_fix' template.pk %}">
+        {% csrf_token %}{% for name, value in scope_fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <input type="hidden" name="fix" value="{{ reason.fix }}">
+        <button type="submit" class="secondary" style="height: 28px; font-size: 12px">{% blocktranslate trimmed with fix=reason.fix_label %}Fix it for me: {{ fix }}{% endblocktranslate %}</button>
+      </form>
+      {% elif not reason.fix %}<span class="muted" style="font-size: 12px">{% translate "Try dragging the box or another step on the left; otherwise change the sample in PowerPoint" %}</span>{% endif %}
+    </li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if verdict.notes %}<div class="notes">{% translate "Worth a look:" %} {% for note in verdict.notes %}{{ note }}{% if not forloop.last %}; {% endif %}{% endfor %}</div>{% endif %}
+</div>
+
+<div class="check-top">
+  <form class="panel area-panel" id="settings" method="post" action="{% url 'pop:template_adjust' template.pk %}"
+        data-area data-page-w="{{ read.page_size.0 }}" data-page-h="{{ read.page_size.1 }}" data-column-x="{{ read.column_x }}"
+        data-top="{{ read.area.top_cm }}" data-bottom="{{ read.area.bottom_cm }}" data-width="{{ read.area.copy_width_cm }}"
+        data-auto-top="{{ read.auto.top_cm }}" data-auto-bottom="{{ read.auto.bottom_cm }}" data-auto-width="{{ read.auto.copy_width_cm }}"
+        data-max-width="{{ read.copy_width_cm }}" data-sketch-url="{{ sketch_url }}">
+    {% csrf_token %}{% for name, value in scope_fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <input type="hidden" name="top_cm" value="{{ template.adjust.top_cm|default:'' }}">
+    <input type="hidden" name="bottom_cm" value="{{ template.adjust.bottom_cm|default:'' }}">
+    <input type="hidden" name="copy_width_cm" value="{{ template.adjust.copy_width_cm|default:'' }}">
+    <input type="hidden" name="text" value="{{ read.text }}">
+    <input type="hidden" name="logo" value="{{ read.logo_step }}">
+    <input type="hidden" name="logo_color" value="{{ read.logo_color }}">
+    <h2>{% translate "Copy area" %}</h2>
+    <div class="read-frame" data-area-frame>
+      {% if sample_picture %}<img src="{{ sample_picture }}" alt="{% translate 'Sample page' %}">{% else %}<div class="ph"{% if frame %} style="aspect-ratio: {{ read.page_size.0 }} / {{ read.page_size.1 }}"{% endif %}>{% if busy %}{% translate "Sample picture on its way" %}{% else %}{{ template.preview_note|default:_("No sample picture") }}{% endif %}</div>{% endif %}
+      {% if frame %}
+      <div class="ov-logo" style="left: {{ frame.logo.left }}%; top: {{ frame.logo.top }}%; width: {{ frame.logo.width }}%; height: {{ frame.logo.height }}%"></div>
+      <div class="area-box" data-area-box style="left: {{ frame.copy.left }}%; top: {{ frame.copy.top }}%; width: {{ frame.copy.width }}%; height: {{ frame.copy.height }}%"{% if not can_change %} data-locked{% endif %}>
+        <span class="h t" data-edge="top"></span><span class="h b" data-edge="bottom"></span><span class="h l" data-edge="left"></span><span class="h r" data-edge="right"></span>
+      </div>
+      {% endif %}
+    </div>
+    <p class="hint">{% translate "Logo and copy go only inside the orange box, which already keeps clear of the background's pictures." %}{% if can_change %} {% translate "Drag its edges; the sketches on the right follow." %}{% endif %} {% translate "The blue box is the sample logo." %}</p>
+    {% if can_change %}
+    <div class="choice"><span>{% translate "Text size" %}</span><span class="seg" data-step="text">{% for value, label in steps %}<button type="button" data-value="{{ value }}" aria-pressed="{% if read.text == value %}true{% else %}false{% endif %}">{{ label }}</button>{% endfor %}</span></div>
+    <div class="choice"><span>{% translate "Logo size" %}</span><span class="seg" data-step="logo">{% for value, label in steps %}<button type="button" data-value="{{ value }}" aria-pressed="{% if read.logo_step == value %}true{% else %}false{% endif %}">{{ label }}</button>{% endfor %}</span></div>
+    <div class="choice"><span>{% translate "Logo colour" %}</span><span class="seg" data-step="logo_color" role="group" aria-label="{% translate 'Logo colour' %}">{% for value, label in logo_colors %}<button type="button" data-value="{{ value }}" aria-pressed="{% if read.logo_color == value %}true{% else %}false{% endif %}">{{ label }}</button>{% endfor %}</span></div>
+    <p class="hint">{% translate "Automatic follows an explicit sample effect first, otherwise it chooses black or white for the background behind the logo." %}</p>
+    <div class="actions">
+      {% if template.pending and frame %}
+      <button type="submit" name="then" value="confirm">{% if verdict.state == "ok" %}{% translate "Confirm and use" %}{% else %}{% translate "Use it anyway" %}{% endif %}</button>
+      {% endif %}
+      <button type="submit" name="then" value="check" class="secondary">{% translate "Save and check again" %}</button>
+      <button type="button" class="link" data-area-reset>{% translate "Back to automatic" %}</button>
+      <span class="dirty" data-dirty hidden>{% translate "Settings changed, not saved yet" %}</span>
+    </div>
+    {% endif %}
+  </form>
+
+  <section class="panel">
+    <h2 class="section-title">{% blocktranslate trimmed with count=trial|length %}{{ count }} trial pages{% endblocktranslate %} <span class="count">{% translate "Page 1 is the sample's own copy, then fixed hard cases; click to enlarge" %}</span></h2>
+    {% if trial %}
+    <div class="trial">
+      {% for row in trial %}
+      <div class="trial-card">
+        <button type="button" class="sheet" data-sheet="{{ row.page }}" data-real="{{ row.picture }}" data-zoom="{{ row.picture }}" data-zoom-group="check"
+                data-zoom-title="{% blocktranslate trimmed with page=row.page %}Trial page {{ page }}{% endblocktranslate %} · {{ row.case }}">
+          <img src="{{ row.picture|default:'' }}" alt="{% blocktranslate trimmed with page=row.page %}Trial page {{ page }}{% endblocktranslate %}" loading="lazy"{% if not row.picture %} hidden{% endif %}>
+          <span class="tag" data-sheet-tag hidden>{% translate "Sketch" %}</span>
+        </button>
+        <div class="meta">
+          <b>{{ row.page }} · {{ row.case }}</b>
+          <span class="sizes">{% blocktranslate trimmed with sizes=row.sizes_text %}Chinese {{ sizes }} pt{% endblocktranslate %}</span>
+          {% if row.labels %}<div class="badges">{% for label in row.labels %}<span class="badge warn">{{ label }}</span>{% endfor %}</div>{% endif %}
+          {% if row.problems %}
+          <ul class="problems">{% for problem in row.problems %}
+            <li><span class="badge {% if problem.level == '需要改' %}bad{% else %}accent{% endif %}">{% if problem.level == '需要改' %}{% translate "Needs a change" %}{% else %}{% translate "Worth a look" %}{% endif %}</span><span>{{ problem.problem }}</span></li>{% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">{% if busy %}{% translate "Laying out…" %}{% else %}{% translate "No trial pages yet." %}{% endif %}</div>
+    {% endif %}
+  </section>
+</div>
+
+<div class="more">
+  {% if can_change %}
+  <div class="panel feedback">
+    <h2>{% translate "Can't get it right?" %}</h2>
+    <p class="hint">{% translate "When neither dragging nor the steps help, tell the administrator: the sample and the current settings go along. The template can still be used or discarded." %}{% if feedback_open %} {% blocktranslate trimmed with count=feedback_open %}{{ count }} messages are waiting.{% endblocktranslate %}{% endif %}</p>
+    <form method="post" action="{% url 'pop:template_feedback' template.pk %}">
+      {% csrf_token %}{% for name, value in scope_fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      <textarea name="note" placeholder="{% translate 'What goes wrong, e.g. with long copy the logo always overlaps the title above' %}"></textarea>
+      <div class="actions"><button type="submit" class="secondary">{% translate "Tell the administrator" %}</button>
+        <a href="{% url 'pop:template_preview' template.pk %}?{{ scope_query }}">{% translate "Download the trial PPT" %}</a></div>
+    </form>
+  </div>
+  {% endif %}
+  <details class="panel reading disclosure">
+    <summary>{% translate "The layout the system read" %}{% if warnings %} · {% blocktranslate trimmed with count=warnings|length %}{{ count }} notices{% endblocktranslate %}{% endif %}</summary>
+    <table>{% for label, text in rows %}<tr><th>{{ label }}</th><td>{{ text }}</td></tr>{% endfor %}</table>
+    {% if warnings %}<ul>{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>{% endif %}
+    {% if review.overall %}<p class="hint">{% blocktranslate trimmed with model=review.model %}The AI's overall view ({{ model }}):{% endblocktranslate %} {{ review.overall }}</p>{% endif %}
+  </details>
+</div>
+
+{% include "pop/_lightbox.html" %}
+<script src="{% asset 'js/pop.js' %}" defer></script>
+{% endblock %}

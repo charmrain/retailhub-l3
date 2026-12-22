@@ -1,0 +1,46 @@
+{% load i18n l10n %}
+{% translate "What's new" as updates_title %}
+<button type="button" id="release-trigger" class="release-icon" title="{{ updates_title }}" aria-label="{{ updates_title }}"
+        aria-haspopup="dialog" aria-controls="release-drawer" aria-expanded="false" hidden
+        data-user="{{ user.pk|unlocalize }}" data-version="{{ releases.0.version }}" data-unread="{% translate 'New version available' %}">
+  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 9h5l11-5v15L9 14H4a2 2 0 0 1-2-2v-1a2 2 0 0 1 2-2ZM9 9v5m-4 0 1.7 6.1a1.5 1.5 0 0 0 1.5 1.1h2L8 14"/>
+  </svg>
+  <span class="release-dot" aria-hidden="true" hidden></span>
+</button>
+<dialog id="release-drawer" aria-labelledby="release-title">
+  <div class="release-heading">
+    <h2 id="release-title">{{ updates_title }}</h2>
+    <form method="dialog">
+      <button type="submit" class="release-icon" aria-label="{% translate 'Close' %}" autofocus>
+        <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg>
+      </button>
+    </form>
+  </div>
+  <div class="release-body">
+    {% for release in releases %}
+    <article id="release-{{ forloop.counter }}" aria-labelledby="release-name-{{ forloop.counter }}"{% if not forloop.first %} hidden{% endif %}>
+      <div class="release-meta">v{{ release.version }} {% if forloop.first %}<span class="badge ok">{% translate "Latest version" %}</span>{% endif %}</div>
+      <h3 id="release-name-{{ forloop.counter }}" tabindex="-1">{{ release.title }}</h3>
+      {% for kind, heading, description in release.changes %}
+      <div class="release-change">
+        <span class="badge {% if kind == 'fixed' %}warn{% else %}ok{% endif %}">{% if kind == 'added' %}{% translate "Added" %}{% elif kind == 'fixed' %}{% translate "Fixed" %}{% else %}{% translate "Improved" %}{% endif %}</span>
+        <div><strong>{{ heading }}</strong><p>{{ description }}</p></div>
+      </div>
+      {% endfor %}
+    </article>
+    {% endfor %}
+    {% if releases|length > 1 %}
+    <div class="release-history">
+      <h4>{% translate "Version history" %}</h4>
+      {% for release in releases %}
+      <button type="button" class="release-entry" aria-controls="release-{{ forloop.counter }}"{% if forloop.first %} hidden{% endif %}>
+        <span class="release-meta">v{{ release.version }} {% if forloop.first %}<span class="badge ok">{% translate "Latest version" %}</span>{% endif %}</span>
+        <span>{{ release.title }}</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.4" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+      </button>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</dialog>

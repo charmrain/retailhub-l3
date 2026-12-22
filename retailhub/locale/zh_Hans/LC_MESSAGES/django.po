@@ -1,0 +1,2443 @@
+# Chinese for the parts of the admin theme (django-unfold) that it doesn't translate itself.
+# After editing, rebuild django.mo next to it with GNU gettext (msgfmt -o django.mo django.po, or
+# manage.py compilemessages on a machine that has gettext). The .mo is committed, so the server needs neither.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "Add new item"
+msgstr "新增"
+
+msgid "Add row"
+msgstr "添加一行"
+
+msgid "After you've created a user, you’ll be able to edit more user options."
+msgstr "创建用户后，可以继续编辑更多选项。"
+
+msgid "All applications"
+msgstr "所有应用"
+
+msgid "Apply Filters"
+msgstr "应用筛选"
+
+msgid "Available shortcuts"
+msgstr "可用快捷键"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Change History"
+msgstr "修改历史"
+
+msgid "Changed by"
+msgstr "修改人"
+
+msgid "Changelist shortcuts"
+msgstr "列表页快捷键"
+
+msgid "Changes"
+msgstr "修改内容"
+
+msgid "Choose file to upload"
+msgstr "选择要上传的文件"
+
+msgid "Click to cancel"
+msgstr "点击取消"
+
+msgid "Click to download"
+msgstr "点击下载"
+
+msgid "Collapse"
+msgstr "收起"
+
+msgid "Command tool shortcuts"
+msgstr "命令面板快捷键"
+
+msgid "Create new record"
+msgstr "新建记录"
+
+msgid "Current file"
+msgstr "当前文件"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Date"
+msgstr "日期"
+
+msgid "Date from"
+msgstr "开始日期"
+
+msgid "Date to"
+msgstr "结束日期"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "Enter an URL"
+msgstr "输入网址"
+
+msgid "Export"
+msgstr "导出"
+
+msgid "False"
+msgstr "否"
+
+msgid "Field"
+msgstr "字段"
+
+msgid "Filters"
+msgstr "筛选"
+
+msgid "From"
+msgstr "从"
+
+msgid "General"
+msgstr "基本信息"
+
+msgid "Global shortcuts"
+msgstr "全局快捷键"
+
+msgid "Go back"
+msgstr "返回"
+
+msgid "Group"
+msgstr "组"
+
+msgid "Group permissions"
+msgstr "组权限"
+
+msgid "Import"
+msgstr "导入"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Link"
+msgstr "链接"
+
+msgid "Manage group"
+msgstr "管理组"
+
+msgid "Manage user"
+msgstr "管理用户"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Navigate"
+msgstr "导航"
+
+msgid "New"
+msgstr "新建"
+
+msgid "New value"
+msgstr "新值"
+
+msgid "Next"
+msgstr "下一页"
+
+msgid "No data"
+msgstr "暂无数据"
+
+msgid "No results found"
+msgstr "没有找到结果"
+
+msgid "Not enough data."
+msgstr "数据不足。"
+
+msgid "Nothing matched your search"
+msgstr "没有匹配的结果"
+
+msgid "Object"
+msgstr "对象"
+
+msgid "Old value"
+msgstr "旧值"
+
+msgid "Open command tool"
+msgstr "打开命令面板"
+
+msgid "Open selection"
+msgstr "打开所选项"
+
+msgid "Open selection in new tab"
+msgstr "在新标签页打开所选项"
+
+msgid "Open shortcuts list"
+msgstr "查看快捷键"
+
+msgid "Previous"
+msgstr "上一页"
+
+msgid "Recent searches"
+msgstr "最近搜索"
+
+msgid "Redo"
+msgstr "重做"
+
+msgid "Reset filters"
+msgstr "重置筛选"
+
+msgid "Reset to default"
+msgstr "恢复默认"
+
+msgid "Return to site"
+msgstr "返回工作台"
+
+msgid "Row"
+msgstr "行"
+
+msgid "Run"
+msgstr "执行"
+
+msgid "Search apps and models..."
+msgstr "搜索页面和数据…"
+
+msgid "Select"
+msgstr "选择"
+
+msgid "Select action"
+msgstr "选择操作"
+
+msgid "Select action to run"
+msgstr "选择要执行的操作"
+
+msgid "Select format"
+msgstr "选择格式"
+
+msgid "Select record"
+msgstr "选择记录"
+
+msgid "Select value"
+msgstr "选择值"
+
+msgid "Submit"
+msgstr "提交"
+
+msgid "System"
+msgstr "跟随系统"
+
+msgid "There are no differences."
+msgstr "没有差异。"
+
+msgid "This item will be deleted."
+msgstr "这一项会被删除。"
+
+msgid "This object doesn't have a change history."
+msgstr "这个对象没有修改历史。"
+
+msgid "This object doesn't have a change history. It probably wasn't added via this admin site."
+msgstr "这个对象没有修改历史，可能不是通过后台添加的。"
+
+msgid "This page yielded into no results."
+msgstr "这一页没有结果。"
+
+msgid "To"
+msgstr "到"
+
+msgid "Toggle dark/light mode"
+msgstr "切换深色 / 浅色"
+
+msgid "Toggle filter"
+msgstr "展开 / 收起筛选"
+
+msgid "Toggle password visibility"
+msgstr "显示 / 隐藏密码"
+
+msgid "Toggle sidebar"
+msgstr "展开 / 收起侧边栏"
+
+msgid "True"
+msgstr "是"
+
+msgid "Type to search"
+msgstr "输入关键字搜索"
+
+msgid "Undo"
+msgstr "撤销"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "User permissions"
+msgstr "用户权限"
+
+msgid "Value"
+msgstr "值"
+
+msgid "View traceback"
+msgstr "查看错误详情"
+
+msgid "You have been successfully logged out from the administration"
+msgstr "已退出后台"
+
+msgid "hide warning"
+msgstr "隐藏提示"
+
+msgid "next"
+msgstr "下一页"
+
+msgid "previous"
+msgstr "上一页"
+
+msgid "Raw passwords are not stored, so there is no way to see this user’s password, but you can change the password using <a href=\"{}\" class=\"text-primary-600 dark:text-primary-500\">this form</a>."
+msgstr "系统不保存明文密码，所以无法查看这个用户的密码，但可以用<a href=\"{}\" class=\"text-primary-600 dark:text-primary-500\">这个表单</a>修改密码。"
+
+msgid "%(brand)s POP copy"
+msgstr "%(brand)s POP 文案"
+
+msgid "%(brand)s: %(problem)s"
+msgstr "%(brand)s：%(problem)s"
+
+msgid "%(brand)s: %(problem)s. Not confirmed"
+msgstr "%(brand)s：%(problem)s，没有确认"
+
+msgid "%(brand)s: %(warning)s (saved: please check)"
+msgstr "%(brand)s：%(warning)s（已保存，请核对）"
+
+#, python-format
+msgid "Chinese copy: check “%(offer)s” — the store wording “%(condition)s” was not found for this offer."
+msgstr "中文文案的「%(offer)s」未找到门店原文中的「%(condition)s」"
+
+msgid "%(cn)s Chinese items but %(en)s English ones: the POP lays the copy out as one block. Split both with commas into items that match one to one."
+msgstr "中文 %(cn)s 项、英文 %(en)s 项，对不上：POP 上会整段排版。请用逗号把中英文分成一一对应的几项"
+
+msgid "%(count)s not submitted"
+msgstr "未提交 %(count)s 家"
+
+msgid "%(count)s selected"
+msgstr "已选 %(count)s 个"
+
+msgid "%(filled)s / %(expected)s submitted"
+msgstr "%(filled)s / %(expected)s 家已提交"
+
+msgid "%(language)s numbers don't match the original: %(parts)s"
+msgstr "%(language)s数字和原文对不上：%(parts)s"
+
+msgid "%(lease)s is not in the store master"
+msgstr "店铺主数据中没有 %(lease)s"
+
+msgid "(No copy)"
+msgstr "（没有文案）"
+
+msgid "(No copy: confirming makes it no offer this period)"
+msgstr "（没有文案：确认后为本期无 Offer）"
+
+msgid "(No offer this period)"
+msgstr "（本期无 Offer）"
+
+msgid "(it can be processed again in the admin, “Offer 处理结果”)"
+msgstr "（可在后台「Offer 处理结果」重新处理）"
+
+msgid ", only for the stores filtered here"
+msgstr "，只包含当前筛选出的店铺"
+
+msgid "; "
+msgstr "；"
+
+msgid "AI failed"
+msgstr "AI 失败"
+
+msgid "AI processing failed:"
+msgstr "AI 处理失败："
+
+msgid "Admin"
+msgstr "后台管理"
+
+msgid "All"
+msgstr "全部"
+
+msgid "Also:"
+msgstr "其他："
+
+msgid "Brand"
+msgstr "品牌"
+
+msgid "Brand Logo"
+msgstr "品牌 Logo"
+
+msgid "Brand: %(value)s"
+msgstr "品牌：%(value)s"
+
+msgid "Chinese"
+msgstr "中文"
+
+msgid "Chinese (the upper line on the POP; separate items with ，)"
+msgstr "中文（POP 上行，每项用「，」隔开）"
+
+msgid "Clear filters"
+msgstr "清除筛选"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Confirm"
+msgstr "确认"
+
+msgid "Confirm all %(count)s without notices"
+msgstr "批量确认没有提示的 %(count)s 条"
+
+msgid "Confirm ticked"
+msgstr "确认选中的"
+
+msgid "Confirmed"
+msgstr "已确认"
+
+msgid "Confirmed %(count)s offers as the AI wrote them"
+msgstr "已批量确认 %(count)s 条"
+
+msgid "Confirmed the %(count)s ticked offers"
+msgstr "已确认选中的 %(count)s 条"
+
+msgid "Confirmed: %(brand)s"
+msgstr "已确认：%(brand)s"
+
+msgid "Confirmed: %(brand)s has no offer this period (no copy)"
+msgstr "已确认：%(brand)s 本期无 Offer（没有文案）"
+
+msgid "Download"
+msgstr "导出信息"
+
+msgid "Download Excel"
+msgstr "导出 Excel"
+
+msgid "Downloaded at"
+msgstr "导出时间"
+
+msgid "Downloaded by"
+msgstr "导出人"
+
+msgid "Edit copy"
+msgstr "修改文案"
+
+msgid "English"
+msgstr "英文"
+
+msgid "English (under the Chinese; separate items with “, ”)"
+msgstr "英文（POP 下行，每项用「, 」隔开）"
+
+msgid "Fill in both Chinese and English, or leave both empty when there is no offer this period"
+msgstr "中文和英文要都填写；本期没有 Offer 就都留空"
+
+msgid "Filter"
+msgstr "筛选"
+
+msgid "Filter by status"
+msgstr "按状态筛选"
+
+msgid "Generate"
+msgstr "生成 POP"
+
+msgid "Go"
+msgstr "前往"
+
+msgid "Go to the admin"
+msgstr "进入后台管理"
+
+msgid "Go to the period of a date"
+msgstr "跳到日期所在的一期"
+
+msgid "Include %(brand)s in POP"
+msgstr "%(brand)s 出 POP"
+
+msgid "Include in POP"
+msgstr "出 POP"
+
+msgid "Leave both empty when the store has no offer this period."
+msgstr "店铺本期没有 Offer 时，中英文都留空。"
+
+msgid "Moved out of the copy: %(note)s"
+msgstr "已从文案中移出：%(note)s"
+
+msgid "Need Review"
+msgstr "需要关注"
+
+msgid "Need review"
+msgstr "需要关注"
+
+msgid "Next period"
+msgstr "下一期"
+
+msgid "No"
+msgstr "否"
+
+msgid "No Offer"
+msgstr "本期无 Offer"
+
+msgid "No copy, so confirmed as no offer this period: %(brands)s"
+msgstr "没有文案，确认为本期无 Offer：%(brands)s"
+
+msgid "No match"
+msgstr "没有匹配的选项"
+
+msgid "No offer"
+msgstr "本期无 Offer"
+
+msgid "No offer can be confirmed in one go"
+msgstr "没有可以批量确认的 Offer"
+
+msgid "No offer this period"
+msgstr "本期无 Offer"
+
+msgid "No offer waiting for confirmation was ticked"
+msgstr "没有选中待确认的 Offer"
+
+msgid "No offers match these filters this period."
+msgstr "这一期没有符合条件的 Offer。"
+
+msgid "No role yet"
+msgstr "未分配角色"
+
+msgid "Not Submitted"
+msgstr "未提交"
+
+msgid "Not saved"
+msgstr "未保存"
+
+msgid "Not submitted"
+msgstr "未提交"
+
+msgid "Notes (not on the POP):"
+msgstr "备注（不上 POP）："
+
+msgid "Nothing to choose this period"
+msgstr "本期没有可选项"
+
+msgid "OFFERS"
+msgstr "OFFER 模块"
+
+msgid "Offer Overview"
+msgstr "Offer 总览"
+
+msgid "Offer Period"
+msgstr "Offer 周期"
+
+msgid "Offer Strength Review"
+msgstr "Offer 强度对比"
+
+msgid "Offers from stores not in this period's list (closed, a pop-up contract, not a Retail lease or not in the store master), not shown: %(count)s (%(names)s)"
+msgstr "另有 %(count)s 条提交的店铺本期不在列表里（已关店、Pop-up 合同、不是 Retail 租约或不在店铺主数据），没有列出：%(names)s"
+
+msgid "Original Store Input"
+msgstr "店铺填写的原文"
+
+msgid "POP Generator"
+msgstr "POP 生成"
+
+msgid "POP Generator pages"
+msgstr "POP 生成的页面"
+
+msgid "Pages"
+msgstr "页面"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Pick another period"
+msgstr "选择其他期"
+
+msgid "Please check"
+msgstr "请确认"
+
+msgid "Previous period"
+msgstr "上一期"
+
+msgid "RM"
+msgstr "RM"
+
+msgid "RM: %(values)s"
+msgstr "RM：%(values)s"
+
+msgid "Rows"
+msgstr "行数"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save & confirm"
+msgstr "保存并确认"
+
+msgid "Save changes"
+msgstr "保存修改"
+
+msgid "Search %(label)s"
+msgstr "搜索 %(label)s"
+
+msgid "Search brand"
+msgstr "输入品牌名，即时筛选"
+
+msgid "Select all"
+msgstr "全选"
+
+msgid "Sign in"
+msgstr "登录"
+
+msgid "Sign out"
+msgstr "退出登录"
+
+msgid "Standardised POP Copy"
+msgstr "处理结果（POP 文案）"
+
+msgid "Standardised POP Copy (Chinese)"
+msgstr "POP 文案（中文）"
+
+msgid "Standardised POP Copy (English)"
+msgstr "POP 文案（英文）"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Status: %(value)s"
+msgstr "状态：%(value)s"
+
+msgid "Store input on the left, the AI's POP copy on the right: each item in Chinese above English, as on the POP. Confirmed copy is this period's Master Offer, used by Strength Review and the POP Generator."
+msgstr "左边是店铺填写的原文，右边是 AI 按 POP 格式处理后的文案：每一项中文在上、英文在下，和 POP 上一样。确认后就是这一期的 Master Offer，强度对比和 POP 生成都用它。"
+
+msgid "Store: %(status)s"
+msgstr "店铺：%(status)s"
+
+msgid "Submitted"
+msgstr "已填写"
+
+msgid "Submitted Offers"
+msgstr "已提交"
+
+msgid "The Chinese copy has %(count)s characters, over %(max)s: it may not fit on the POP. Shorten it if you can."
+msgstr "中文 %(count)s 字，超过 %(max)s 字，POP 上可能放不下，建议精简"
+
+msgid "The audit record could not be written, so nothing was downloaded. Please try again later"
+msgstr "审计记录写入失败，这次导出没有进行，请稍后再试"
+
+msgid "The audit record could not be written, so nothing was saved. Please try again later"
+msgstr "审计记录写入失败，这次操作没有保存，请稍后再试"
+
+msgid "The original isn't an offer (TBD, store closed, renovation...): confirm with the copy left empty and the period has no offer."
+msgstr "原文不是有效的 Offer（如 TBD、关店、装修）：文案留空确认，就是本期无 Offer"
+
+msgid "The original says not to promote it: it is compared with last year, but gets no POP."
+msgstr "原文注明不宣传：参与同比，但不出 POP"
+
+msgid "The user name or password is not right. Please try again."
+msgstr "用户名或密码不正确，请重新输入。"
+
+msgid "This offer is “%(status)s”: it can't be changed"
+msgstr "这条 Offer 的状态是「%(status)s」，不能修改"
+
+msgid "This period"
+msgstr "回到本期"
+
+msgid "Tick %(brand)s"
+msgstr "选中 %(brand)s"
+
+msgid "Tick all offers to confirm"
+msgstr "全选待确认的 Offer"
+
+msgid "Tick the boxes on the left (Shift-click for a run). Each ticked offer is confirmed with its copy and Include in POP as shown, notices or not; one with no copy is confirmed as no offer this period."
+msgstr "勾选左边的方框选中几条，按住 Shift 点可以连选；确认时每条按现在的文案和「出 POP」保存，有提示的也一样；没有文案的确认为本期无 Offer。"
+
+msgid "Ticked:"
+msgstr "已选"
+
+msgid "To Confirm"
+msgstr "待确认"
+
+msgid "To confirm"
+msgstr "待确认"
+
+msgid "Unit"
+msgstr "铺位"
+
+msgid "Unsaved changes"
+msgstr "有未保存的修改"
+
+msgid "Upload Template"
+msgstr "上传模板"
+
+msgid "User name"
+msgstr "用户名"
+
+msgid "Village"
+msgstr "Village"
+
+msgid "Village: %(values)s"
+msgstr "Village：%(values)s"
+
+msgid "Waiting for AI"
+msgstr "等待 AI 处理"
+
+msgid "Week %(first)s (%(start)s-%(end)s)"
+msgstr "第 %(first)s 周（%(start)s-%(end)s）"
+
+msgid "Week %(first)s-%(last)s (%(start)s-%(end)s)"
+msgstr "第 %(first)s-%(last)s 周（%(start)s-%(end)s）"
+
+msgid "Withdrawn"
+msgstr "已撤回"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "Yes,No"
+msgstr "是,否"
+
+msgid "Your account has no Retail Hub page yet: ask the Retail Hub administrator for a role."
+msgstr "你的账号还没有可以打开的页面：请联系 Retail Hub 管理员分配角色。"
+
+msgid "Your account has no village yet, so no offers can be shown. Ask the Retail Hub administrator to give you a village (SHV, SZV or all) in the admin."
+msgstr "你的账号还没有分配购物村，暂时看不到 Offer 数据。请联系 Retail Hub 管理员在后台分配购物村（SHV、SZV 或全部）。"
+
+msgid "extra %(numbers)s"
+msgstr "多出 %(numbers)s"
+
+msgid "missing %(numbers)s"
+msgstr "缺少 %(numbers)s"
+
+msgid "“Confirm all without notices” confirms the AI copy as it is"
+msgstr "「批量确认没有提示的」按 AI 结果原样确认"
+
+msgid "“Edit copy” opens the copy with its POP preview; Ctrl + Enter saves and confirms and moves on to the next offer. For TBD, store closed or renovation, leave the copy empty and confirm: the period has no offer. Copy can be added later and saved."
+msgstr "点「修改文案」打开文案和 POP 预览；按 Ctrl + Enter 保存并确认，自动跳到下一条。TBD、关店、装修这类不是 Offer 的，文案留空直接确认，就是本期无 Offer；之后要补上文案，填好再保存。"
+
+msgid ", "
+msgstr "、"
+
+msgid "%(month)s (matched by month)"
+msgstr "%(month)s（按月匹配）"
+
+msgid "%(name)s: %(value)s"
+msgstr "%(name)s：%(value)s"
+
+msgid "%(result)s vs LY"
+msgstr "%(result)s（对比去年）"
+
+msgid "<span data-shown>%(count)s</span> stores. Click a count above to filter by it, again to clear."
+msgstr "共 <span data-shown>%(count)s</span> 家店铺。点上面的数字按结果筛选，再点一次取消。"
+
+msgid "Filter by strength"
+msgstr "按判定结果筛选"
+
+msgid "LY Offer"
+msgstr "LY Offer"
+
+msgid "LY period"
+msgstr "LY 周期"
+
+msgid "No LY"
+msgstr "无 LY"
+
+msgid "No stores match these filters."
+msgstr "没有符合条件的店铺。"
+
+msgid "None"
+msgstr "无"
+
+msgid "Not confirmed yet"
+msgstr "未校对"
+
+msgid "Reason"
+msgstr "判定理由"
+
+msgid "Review"
+msgstr "需人工确认"
+
+msgid "Same period last year, %(start)s–%(end)s"
+msgstr "去年同期 %(start)s–%(end)s"
+
+msgid "Segment"
+msgstr "Segment"
+
+msgid "Similar"
+msgstr "Similar"
+
+msgid "Strength"
+msgstr "判定结果"
+
+msgid "Strength “%(result)s”:"
+msgstr "判定结果「%(result)s」，"
+
+msgid "Stronger"
+msgstr "Stronger"
+
+msgid "TY Offer"
+msgstr "TY Offer"
+
+msgid "TY Offer (Chinese)"
+msgstr "TY Offer（中文）"
+
+msgid "TY Offer (English)"
+msgstr "TY Offer（英文）"
+
+msgid "This period's offer against the same period last year: Stronger, Similar or Weaker, and why. TY Offer is the latest offer on Offer Overview."
+msgstr "本期 Offer 和去年同期比：Stronger / Similar / Weaker，以及判定理由。TY Offer 用 Offer 总览里最新的 Offer。"
+
+msgid "Total Brands"
+msgstr "品牌总数"
+
+msgid "Weaker"
+msgstr "Weaker"
+
+msgid "Filters applied"
+msgstr "筛选条件"
+
+msgid "No offer of this brand was found for the same period last year"
+msgstr "去年同期没有找到这个品牌的 Offer"
+
+msgid "Last year's period has %(count)s different offers: someone needs to choose which to compare with"
+msgstr "去年同期有 %(count)s 条不同的 Offer，需要人工确认用哪一条"
+
+msgid "Large picture"
+msgstr "大图"
+
+msgid "Click the picture for full size; ← → to turn pages; Esc to close"
+msgstr "点图片看原尺寸，← → 翻页，Esc 关闭"
+
+msgid "Previous picture"
+msgstr "上一张"
+
+msgid "Next picture"
+msgstr "下一张"
+
+msgid "Previews are for checking the layout; print the downloaded PPT."
+msgstr "预览仅供检查排版，打印以下载的 PPT 为准。"
+
+msgid "The system reads the layout, draws the copy area and lays out trial pages, then opens the trial page: read the verdict, drag the box or change a setting if needed, and confirm to use the template."
+msgstr "上传后系统读出版式、自动画好文案区并试排，接着打开试排确认页：看一眼结论，需要时拖框或换档，确认后就能用这个模板生成 POP。"
+
+msgid "Upload and read"
+msgstr "上传并读取"
+
+msgid "Back to POP Generator"
+msgstr "返回 POP 生成"
+
+msgid "How to make a template"
+msgstr "模板怎么做"
+
+msgid "Make one POP page in PowerPoint as usual: the background, one brand's sample logo and a sample offer (Chinese above English). Nothing needs renaming."
+msgstr "在 PowerPoint 里照常做一页 POP：背景、一个品牌的示例 Logo、示例优惠文案（中文在上、英文在下），不用改名。"
+
+msgid "Set the sample logo to the size you prefer. Each poster adapts that size to the logo's shape and the space left by the copy. Make it black or white: set the sample logo's brightness to -100% (black) or +100% (white)."
+msgstr "示例 Logo 请设置为期望的大小。系统会以此为基准，结合品牌图形和每页文案留白自动调整大小。Logo 用黑色或白色：把示例 Logo 的亮度调到 -100%（黑）或 +100%（白）。"
+
+msgid "Where the sample logo and copy sit together is where every page puts them."
+msgstr "示例 Logo 加文案整体放在哪里，每一页就对齐到同样的位置。"
+
+msgid "The copy has three sizes, in the sample's proportions: headline (the first item, with a number, bigger than the rest, like 全场2折起), subheading (up to 8 characters, no number, like 精选商品) and body (the other items). The English under each level sets that level's English style. A level the sample lacks uses the body style."
+msgstr "文案分三级字号，照样张的比例：主标题（第一项带数字、比其他项大，如「全场2折起」）、小标题（8 个字以内、不带数字，如「精选商品」）、正文（其他各项）。每级中文下面的英文决定英文的样式。样张没有的一级按正文。"
+
+msgid "Everything else (background, titles, decoration, terms) prints on every page: delete placeholder text first."
+msgstr "其他内容（背景、标题、装饰、条款）会印在每一页上，占位文字请先删掉。"
+
+msgid "Or upload finished POPs"
+msgstr "也可以上传成品"
+
+msgid "Upload several finished POPs of one design in one file (real brands and offers; 1 to 5 items is best). With 3 or more pages on one background, the system takes their middle values: logo size and position, the three font sizes, the space between items; body text starts at the largest size used and shrinks only when it doesn't fit. It then lays each page out again with its own logo and copy: download the original against the re-laid pages, see the pages that differ a lot, and leave out pages that don't fit the design. Each design (background) in the file becomes a template of its own."
+msgstr "把同一套设计做好的几页 POP（真实品牌、真实文案，1 项到 5 项都有更好）放在一个文件里上传。同一背景有 3 页以上时，系统取这些页的中间值：Logo 大小和位置、三级字号、项与项的间距；正文从成品里最大的字号开始，放不下再缩。系统再用每页自己的 Logo 和文案重排一次，可以下载原稿和重排的对照 PPT，偏差大的页会标出来，不符合这套设计的页可以排除后重新学习。文件里有几套设计（背景不同），就各上传成一个模板。"
+
+msgid "If the system picks the wrong shapes: in PowerPoint's Home → Select → Selection Pane, name the sample logo LOGO and the sample copy 文案, then upload again."
+msgstr "系统认错时：在「开始 → 选择 → 选择窗格」里，把示例 Logo 命名为 LOGO、示例文案命名为 文案，再上传。"
+
+msgid "Template name"
+msgstr "模板名称"
+
+msgid "The name shown when choosing a template, e.g. “2026 Christmas A4”"
+msgstr "生成 POP 时选模板看到的名字，例如「2026 圣诞 A4」"
+
+msgid "Template file (.pptx)"
+msgstr "模板文件（.pptx）"
+
+msgid "Fill in a page number to use only that page's design. Left empty, each design in the file (pages with the same background) becomes a template"
+msgstr "只要文件里某一页的设计时填它的页码。不填：文件里每套设计（同一背景的页）各上传成一个模板"
+
+msgid "Upload a PowerPoint .pptx file"
+msgstr "请上传 PowerPoint 的 .pptx 文件"
+
+msgid "The template file is over %(mb)s MB"
+msgstr "模板文件超过 %(mb)s MB"
+
+msgid "The brand logos printed on POPs, one per brand: upload it once and every store of the brand, in Shanghai and Suzhou, pop-ups included, uses it."
+msgstr "POP 上印的品牌 Logo。按品牌维护：上传一次，这个品牌在上海、苏州的门店和 Pop-up 都用它。"
+
+msgid "This period's offer"
+msgstr "本期 Offer"
+
+msgid "All brands"
+msgstr "全部品牌"
+
+msgid "Only brands with an offer this period"
+msgstr "只看本期有 Offer 的品牌"
+
+msgid "Filter by logo status"
+msgstr "按 Logo 状态筛选"
+
+msgid "“%(status)s”:"
+msgstr "「%(status)s」，"
+
+msgid "<span data-shown>%(count)s</span> brands."
+msgstr "共 <span data-shown>%(count)s</span> 个品牌。"
+
+msgid "Click a brand to upload or adjust its logo; click a count above to filter by it, again to clear."
+msgstr "点品牌上传或调整 Logo；点上面的数字按状态筛选，再点一次取消。"
+
+msgid "Click a brand to see its logo; click a count above to filter by it, again to clear."
+msgstr "点品牌查看 Logo；点上面的数字按状态筛选，再点一次取消。"
+
+msgid "Logo (as printed)"
+msgstr "Logo（打印效果）"
+
+msgid "Print resolution"
+msgstr "打印分辨率"
+
+msgid "Display size"
+msgstr "显示大小"
+
+msgid "Updated"
+msgstr "更新"
+
+msgid "pop-ups included"
+msgstr "含 Pop-up"
+
+msgid "%(count)s stores"
+msgstr "%(count)s 家门店"
+
+msgid "Picture on its way"
+msgstr "图片待处理"
+
+msgid "OK"
+msgstr "正常"
+
+msgid "Low resolution"
+msgstr "分辨率低"
+
+msgid "May be a solid block"
+msgstr "可能是色块"
+
+msgid "about %(dpi)s dpi"
+msgstr "约 %(dpi)s dpi"
+
+msgid "Uploaded"
+msgstr "手动上传"
+
+msgid "Old brand data (DWH)"
+msgstr "原品牌数据（DWH）"
+
+msgid "This logo prints on the POPs of %(stores)s (pop-ups included)."
+msgstr "%(stores)s（含 Pop-up）在 POP 上用这里的 Logo。"
+
+msgid "This logo prints on the POPs of %(stores)s."
+msgstr "%(stores)s在 POP 上用这里的 Logo。"
+
+msgid "This brand has no logo yet: its stores' POP pages are marked “No logo”."
+msgstr "这个品牌还没有 Logo，POP 上这些门店的页面会标出「缺少 Logo」。"
+
+msgid "Upload one on the right."
+msgstr "请在右边上传一个。"
+
+msgid "Current logo"
+msgstr "现在的 Logo"
+
+msgid "Low: it may print blurred"
+msgstr "偏低，印出来可能发虚"
+
+msgid "Source"
+msgstr "来源"
+
+msgid "Old brand data (DWH): a sharper one is better"
+msgstr "原品牌数据（DWH），建议上传清晰的"
+
+msgid "In one colour it is nearly a solid block: please check. A logo on a transparent or white background may be needed."
+msgstr "转成单色后几乎是一个色块，请检查：可能需要透明底或白底的 Logo。"
+
+msgid "No logo yet."
+msgstr "还没有 Logo。"
+
+msgid "Stores"
+msgstr "门店"
+
+msgid "Store"
+msgstr "门店"
+
+msgid "Change the logo"
+msgstr "换一个 Logo"
+
+msgid "Upload a logo"
+msgstr "上传 Logo"
+
+msgid "The new logo is used for %(stores)s. POPs already made don't change until they are generated again."
+msgstr "上传后%(stores)s都用这个 Logo。已经生成的 POP 不变，重新生成后才用上。"
+
+msgid "Upload for every store"
+msgstr "上传并用在所有门店"
+
+msgid "This sets the brand's starting size across templates. Each page adapts to the available space. To resize just one poster, use Edit POP in the preview."
+msgstr "此处设置该品牌在所有模板上的基准大小，系统再按每页留白自动适配。如只需调整一张海报，请在预览中点击「修改 POP」。"
+
+msgid "Logos that print well"
+msgstr "什么样的 Logo 印出来好"
+
+msgid "POPs print logos in the template's one colour (usually black): the picture above is how it prints."
+msgstr "POP 上的 Logo 都转成模板的单色（一般是黑色），上面的图就是印出来的样子。"
+
+msgid "A PNG on a transparent background is best; a white background works too, the white is taken out."
+msgstr "透明底的 PNG 最好；白底也可以，系统会去掉白色。"
+
+msgid "A logo inside a coloured box (white letters on red, say) becomes one solid block: use a version with only the letters and symbol."
+msgstr "Logo 放在色块里（例如白字红底）会变成一整块颜色，请用只有字和图形的版本。"
+
+msgid "The bigger the sharper: under %(dpi)s dpi it prints blurred."
+msgstr "越大越清晰：打印分辨率 %(dpi)s dpi 以下印出来会发虚。"
+
+msgid "The audit record could not be written, so nothing was done. Please try again later"
+msgstr "审计记录写入失败，这次操作没有执行，请稍后再试"
+
+msgid "100% (template default)"
+msgstr "100%（模板默认基准）"
+
+msgid "Logo picture"
+msgstr "Logo 图片"
+
+msgid "PNG (a transparent background is best), JPG or WebP, the sharper the better: POPs print it in one colour"
+msgstr "PNG（透明底最好）、JPG 或 WebP，越清晰越好：POP 上印出来是单色的"
+
+msgid "The picture is over %(mb)s MB"
+msgstr "图片超过 %(mb)s MB"
+
+msgid "%(brand)s's logo is updated for %(stores)s"
+msgstr "已更新 %(brand)s 的 Logo，%(stores)s都用这个"
+
+msgid ". It looks like a solid block: check how it prints"
+msgstr "，看起来像一个色块，请检查打印效果"
+
+msgid "%(brand)s's logo display size is now %(scale)s%%"
+msgstr "%(brand)s 的 Logo 显示大小改为 %(scale)s%%"
+
+msgid "the %(count)s stores in %(villages)s"
+msgstr "%(villages)s的 %(count)s 家门店"
+
+msgid "Shanghai"
+msgstr "上海"
+
+msgid "Suzhou"
+msgstr "苏州"
+
+msgid " (the PPT was made and can be downloaded)"
+msgstr "（PPT 已生成，可以下载）"
+
+msgid "%(brand)s has no store in your villages"
+msgstr "%(brand)s 在你的购物村没有门店"
+
+msgid "%(count)s notices"
+msgstr "%(count)s 条提示"
+
+msgid "%(count)s pages this period have no logo"
+msgstr "本期 %(count)s 页缺少 Logo"
+
+msgid "%(count)s pages: copy as one block"
+msgstr "%(count)s 页整段排版"
+
+msgid "%(count)s pages: layout notices"
+msgstr "%(count)s 页排版提示"
+
+msgid "%(count)s pages: low-resolution logo"
+msgstr "%(count)s 页 Logo 分辨率低"
+
+msgid "%(count)s pages: no logo"
+msgstr "%(count)s 页缺少 Logo"
+
+msgid "%(count)s pages: offer changed since"
+msgstr "%(count)s 页内容已变化"
+
+msgid "%(count)s pages: text doesn't fit"
+msgstr "%(count)s 页文字超出"
+
+msgid "%(name)s · sample page"
+msgstr "%(name)s · 样张页"
+
+msgid "%(name)s · trial page %(page)s"
+msgstr "%(name)s · 试排第 %(page)s 页"
+
+msgid "%(total)s pages made"
+msgstr "已生成 %(total)s 页"
+
+msgid "(template “%(name)s”)"
+msgstr "（模板「%(name)s」）"
+
+msgid "Add"
+msgstr "新增"
+
+msgid "Adjust"
+msgstr "调整"
+
+msgid "Adjust template"
+msgstr "调整模板"
+
+msgid "Adjust “%(name)s”: copy area, text and logo size"
+msgstr "调整「%(name)s」：文案区、文字和 Logo 大小"
+
+msgid "All RMs"
+msgstr "全部 RM"
+
+msgid "Ask Retail to upload one first."
+msgstr "请 Retail 先上传一个模板。"
+
+msgid "A–Z, one brand per slide. Previews are for checking the layout; print the downloaded PPT."
+msgstr "按品牌 A–Z，一个品牌一页。预览仅供检查排版，打印以下载的 PPT 为准。"
+
+msgid "Brand LOGO"
+msgstr "品牌 Logo"
+
+msgid "By"
+msgstr "生成人"
+
+msgid "Check “%(name)s”"
+msgstr "「%(name)s」去试排确认"
+
+msgid "Choose a file first"
+msgstr "请先选择文件"
+
+msgid "Copy as one block"
+msgstr "整段排版"
+
+msgid "Disable"
+msgstr "停用"
+
+msgid "Download PPT"
+msgstr "下载 PPT"
+
+msgid "Download details"
+msgstr "导出信息"
+
+msgid "Download preview PPT"
+msgstr "下载预览 PPT"
+
+msgid "Download the comparison PPT"
+msgstr "下载对照 PPT"
+
+msgid "Drawing previews (%(done)s/%(total)s)"
+msgstr "生成预览图（%(done)s/%(total)s）"
+
+msgid "Drawing previews (converting to PDF)"
+msgstr "生成预览图（转换 PDF）"
+
+msgid "Each finished page laid out again with its own logo and copy in the learned layout, and compared with the original. Large differences are marked; pages that don't fit this design can be left out and the layout learned again."
+msgstr "用每一页自己的 Logo 和文案，按学到的版式重新排，和原稿比较。偏差大的标出；不符合这套设计的页可以排除后重新学习。"
+
+msgid "Enlarge “%(name)s”"
+msgstr "放大看「%(name)s」"
+
+msgid "Every page this period has a logo."
+msgstr "本期每一页都有 Logo。"
+
+msgid "Failed: %(error)s"
+msgstr "失败：%(error)s"
+
+msgid "File"
+msgstr "文件"
+
+msgid "Files not imported"
+msgstr "没有导入的文件"
+
+msgid "Finished pages laid out again"
+msgstr "成品重排对照"
+
+msgid "Font size"
+msgstr "字号"
+
+msgid "Generate A4 POP PPT · %(count)s slides"
+msgstr "生成 A4 POP PPT · %(count)s 页"
+
+msgid "Generated"
+msgstr "生成时间"
+
+msgid "Generating %(percent)s%%"
+msgstr "生成中 %(percent)s%%"
+
+msgid "Generating failed: please try again, and tell the administrator if it keeps failing"
+msgstr "生成失败，请重试；一直失败请联系管理员"
+
+msgid "Import %(count)s logos"
+msgstr "导入 %(count)s 个 Logo"
+
+msgid "In POP"
+msgstr "出 POP"
+
+msgid "In one colour the new file is a solid block (the letters and their background can't be told apart): it can't go on a POP."
+msgstr "新文件变成单色后是一整块色块（字和底色分不开），在 POP 上不能用"
+
+msgid "Interrupted (the server restarted or something went wrong): please try again"
+msgstr "中断了（服务器重启或出错），请重试"
+
+msgid "Interrupted: please try again"
+msgstr "中断，请重试"
+
+msgid "Interrupted: try again"
+msgstr "中断，请重试"
+
+msgid "Keep the current logo"
+msgstr "保留原来的"
+
+msgid "Large difference"
+msgstr "偏差大"
+
+msgid "Laying out (%(done)s/%(total)s pages)"
+msgstr "排版（%(done)s/%(total)s 页）"
+
+msgid "Learn again from the ticked pages"
+msgstr "按勾选的页重新学习"
+
+msgid "Leave out"
+msgstr "排除"
+
+msgid "Left out of the learning"
+msgstr "已排除，不参与学习"
+
+msgid "Logo area"
+msgstr "Logo 面积"
+
+msgid "Logos saved for %(count)s brands: %(brands)s"
+msgstr "已导入 %(count)s 个品牌的 Logo：%(brands)s"
+
+msgid "Low-resolution logo"
+msgstr "Logo 分辨率低"
+
+msgid "Making the PPT file"
+msgstr "生成 PPT 文件"
+
+msgid "Match to brands"
+msgstr "对应到品牌"
+
+msgid "Matched brands"
+msgstr "对上的品牌"
+
+msgid "Matched by"
+msgstr "怎么对上的"
+
+msgid "New template"
+msgstr "上传模板"
+
+msgid "No POP generated yet."
+msgstr "还没有生成过 POP。"
+
+msgid "No POP template yet."
+msgstr "还没有可用的 POP 模板。"
+
+msgid "No brands match."
+msgstr "没有符合条件的品牌。"
+
+msgid "No logo"
+msgstr "缺少 Logo"
+
+msgid "No logo was changed"
+msgstr "没有更换任何 Logo"
+
+msgid "No preview"
+msgstr "没有预览图"
+
+msgid "No store can have a POP yet this period: confirm offers on Offer Overview first."
+msgstr "这一期还没有可以出 POP 的店铺：先在 Offer 总览确认 Offer。"
+
+msgid "No store is expected to submit this period."
+msgstr "这一期没有要填写的店铺。"
+
+msgid "Not confirmed"
+msgstr "未校对"
+
+msgid "Not imported"
+msgstr "没有导入"
+
+msgid "Not in POP"
+msgstr "不出 POP"
+
+msgid "Not in POP because:"
+msgstr "不出 POP 的原因："
+
+msgid "Not to be promoted"
+msgstr "不宣传"
+
+msgid "Offer changed since"
+msgstr "内容已变化"
+
+msgid "Once disabled, this template leaves the template list. Disable it?"
+msgstr "停用后这个模板不会再出现在模板列表里，确定吗？"
+
+msgid "One A4 page per store, brands A–Z, from the confirmed offers that are included in POP."
+msgstr "每家店一页 A4，按品牌 A–Z 排列；只包含已确认、需要出 POP 的 Offer。"
+
+msgid "PNG, JPG, SVG or a ZIP of them, each file named after its brand. You see what matched before anything is saved."
+msgstr "PNG、JPG、SVG，或者它们的 ZIP，每个文件用品牌名命名。保存之前先看对上了哪些品牌。"
+
+msgid "POP Preview"
+msgstr "POP 预览"
+
+msgid "POP Template"
+msgstr "POP 模板"
+
+msgid "POP generated %(when)s"
+msgstr "%(when)s 生成的 POP"
+
+msgid "Page"
+msgstr "页"
+
+msgid "Page %(page)s"
+msgstr "第 %(page)s 页"
+
+msgid "Period"
+msgstr "期"
+
+msgid "Position"
+msgstr "位置"
+
+msgid "Preview on its way"
+msgstr "预览生成中"
+
+msgid "RM: %(rm)s"
+msgstr "RM：%(rm)s"
+
+msgid "Recent POPs"
+msgstr "最近生成"
+
+msgid "Rename a file after its brand as the store master spells it, then upload it again."
+msgstr "按店铺主数据里的品牌名给文件改名，再上传一次。"
+
+msgid "Replace"
+msgstr "替换"
+
+msgid "Result"
+msgstr "结果"
+
+msgid "Search brand or unit"
+msgstr "搜索品牌或铺位"
+
+msgid "See the %(count)s trial pages"
+msgstr "看 %(count)s 页试排"
+
+msgid "See the trial pages"
+msgstr "查看试排"
+
+msgid "See the trial pages of “%(name)s”"
+msgstr "看「%(name)s」的试排"
+
+msgid "Slides"
+msgstr "页数"
+
+msgid "Smallest font size, an item over two lines, a lone character at a line end, a scope better on its own line: filter the cards by “With notices”"
+msgstr "字号到最小、一项超过两行、行尾孤字、范围建议单独成行：在卡片上按「有提示」筛选"
+
+msgid "Status and notices"
+msgstr "状态和提示"
+
+msgid "Templates to confirm"
+msgstr "待确认的模板"
+
+msgid "Text doesn't fit"
+msgstr "文字超出"
+
+msgid "The PPT isn't ready yet"
+msgstr "PPT 还没有生成好"
+
+msgid "The audit record could not be written, so no file was made. Please try again later"
+msgstr "审计记录写入失败，没有生成文件，请稍后重试"
+
+msgid "The file can't be read: %(why)s"
+msgstr "文件读不出来：%(why)s"
+
+msgid "The file is over %(mb)s MB"
+msgstr "文件超过 %(mb)s MB"
+
+msgid "The layout the system read"
+msgstr "系统读到的版式"
+
+msgid "The new file prints at about %(new)s dpi, the current logo at %(old)s dpi: the current one is sharper."
+msgstr "新文件打印约 %(new)s dpi，原来的约 %(old)s dpi，原来的更清楚"
+
+msgid "This POP wasn't finished: please try again"
+msgstr "这次生成没有完成，请重试"
+
+msgid "This file has been cleaned up: please generate it again"
+msgstr "这个文件已经清理，请重新生成"
+
+msgid "This server has no preview program, so no pictures are drawn."
+msgstr "这台服务器没有安装预览程序，生成后没有缩略图。"
+
+msgid "This upload has expired: please upload the file again"
+msgstr "这次上传已过期，请重新上传文件"
+
+msgid "To import"
+msgstr "将导入"
+
+msgid "Trial"
+msgstr "试排"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "Upload a PNG, JPG, WebP, SVG or AVIF picture, or a ZIP of them"
+msgstr "请上传 PNG、JPG、WebP、SVG 或 AVIF 图片，或者它们的 ZIP"
+
+msgid "Upload a template"
+msgstr "上传一个模板"
+
+msgid "Upload again"
+msgstr "重新上传"
+
+msgid "Upload brand logos"
+msgstr "上传品牌 Logo"
+
+msgid "Upload its logo"
+msgstr "去品牌 Logo 上传"
+
+msgid "Uploaded by %(name)s"
+msgstr "%(name)s 上传"
+
+msgid "Uploading the template"
+msgstr "上传模板"
+
+msgid "Use “%(name)s”"
+msgstr "选用「%(name)s」"
+
+msgid "With notices"
+msgstr "有提示"
+
+msgid "an alias"
+msgstr "别名"
+
+msgid "closest:"
+msgstr "最接近："
+
+msgid "look at the trial pages and confirm a template before it can be used."
+msgstr "看过试排、确认后才能用来生成。"
+
+msgid "no brand of this name in the store master"
+msgstr "店铺主数据里没有这个品牌名"
+
+msgid "re-laid finished pages: %(count)s"
+msgstr "成品重排对照 %(count)s 页"
+
+msgid "the Chinese part of the name"
+msgstr "中文部分"
+
+msgid "the English part of the name"
+msgstr "英文部分"
+
+msgid "the file name"
+msgstr "文件名"
+
+msgid "the file name without “logo”, sizes and such"
+msgstr "去掉 logo、尺寸等字样"
+
+msgid "the last %(count)s, all periods"
+msgstr "最近 %(count)s 次，所有期"
+
+msgid "“%(name)s”, matched to brands by file name. Nothing is saved until you import."
+msgstr "「%(name)s」按文件名对应到品牌。点导入之前不会保存任何东西。"
+
+msgid "＋ Upload file"
+msgstr "＋ 上传文件"
+
+msgid "Smallest font size"
+msgstr "字号到最小"
+
+msgid "An item over two lines"
+msgstr "一项超过两行"
+
+msgid "A lone character at a line end"
+msgstr "行尾孤字"
+
+msgid "Scope better on its own line"
+msgstr "范围建议单独成行"
+
+msgid "Two offers in one item"
+msgstr "一项含两个优惠"
+
+msgid "Page looks empty"
+msgstr "版面偏空"
+
+msgid "Doesn't fit even at the smallest size"
+msgstr "最小字号仍放不下"
+
+msgid "A line breaks in the preview"
+msgstr "预览里断行"
+
+msgid "One short discount"
+msgstr "单个短折扣"
+
+msgid "A scope and three tiers"
+msgstr "范围加三档"
+
+msgid "Five tiers"
+msgstr "五档并列"
+
+msgid "Items of different lengths"
+msgstr "长短不一"
+
+msgid "A bracketed scope"
+msgstr "括号限定"
+
+msgid "A heading and a scope"
+msgstr "总述加范围"
+
+msgid "One very long gift"
+msgstr "一项很长的赠品"
+
+msgid "black"
+msgstr "黑色"
+
+msgid "white"
+msgstr "白色"
+
+msgid "move the box's top down"
+msgstr "框的上边往下"
+
+msgid "move the box's bottom up"
+msgstr "框的下边往上"
+
+msgid "make the box narrower"
+msgstr "框收窄"
+
+msgid "text one step smaller"
+msgstr "文字小一档"
+
+msgid "text one step larger"
+msgstr "文字大一档"
+
+msgid "logo one step smaller"
+msgstr "Logo 小一档"
+
+msgid "logo one step larger"
+msgstr "Logo 大一档"
+
+msgid "Page %(page)s (%(case)s) doesn't fit even at the smallest size"
+msgstr "第 %(page)s 页（%(case)s）最小字号仍放不下"
+
+msgid "Page %(page)s (%(case)s): a line breaks in the preview"
+msgstr "第 %(page)s 页（%(case)s）预览里有一行被折断"
+
+msgid "page %(page)s (%(case)s) has a lot of copy and is at the smallest size"
+msgstr "第 %(page)s 页（%(case)s）文案多，字号到最小"
+
+msgid "Sample page"
+msgstr "样张"
+
+msgid "Needs reading again with the new rules: ask the administrator to select it in the admin's POP templates and use “重新读取样张”"
+msgstr "需要按新的规则重新读取：请管理员在后台「POP 模板」里选中它，用「重新读取样张」"
+
+msgid ", bold"
+msgstr " 加粗"
+
+msgid "%(font)s %(size)spt%(bold)s, colour %(color)s"
+msgstr "%(font)s %(size)spt%(bold)s，颜色 %(color)s"
+
+msgid "found by itself"
+msgstr "自动识别"
+
+msgid "named LOGO / 文案"
+msgstr "按 LOGO / 文案 命名"
+
+msgid "page %(page)s (%(found)s)"
+msgstr "第 %(page)s 页（%(found)s）"
+
+msgid "Sample logo"
+msgstr "示例 Logo"
+
+msgid "“%(name)s” %(kind)s, visible part %(width)s × %(height)s cm"
+msgstr "「%(name)s」%(kind)s，可见部分 %(width)s × %(height)s cm"
+
+msgid "Logo size"
+msgstr "Logo 标准大小"
+
+msgid "area %(area)s cm²: every brand's logo is scaled to this area; at most %(w)s cm wide and %(h)s cm high"
+msgstr "面积 %(area)s cm²：其他品牌的 Logo 都缩放到这个面积；最宽 %(w)s cm、最高 %(h)s cm"
+
+msgid "Logo colour"
+msgstr "Logo 颜色"
+
+msgid "logo and copy are centred at %(centre)s of the page height, within %(top)s–%(bottom)s cm"
+msgstr "Logo 加文案整体的中心在页面高度 %(centre)s 处，上下不超出 %(top)s–%(bottom)s cm"
+
+msgid "Copy width"
+msgstr "文案宽度"
+
+msgid "%(width)s cm; %(gap)s cm between logo and copy"
+msgstr "%(width)s cm，Logo 与文案间距 %(gap)s cm"
+
+msgid "Chinese (body)"
+msgstr "中文（正文）"
+
+msgid "English (body)"
+msgstr "英文（正文）"
+
+msgid "Font size levels"
+msgstr "字号层级"
+
+msgid "Learned from"
+msgstr "学习自"
+
+msgid "finished pages %(pages)s: logo size and position, size levels and spacing are their middle values"
+msgstr "第 %(pages)s 页成品：Logo 大小、位置、字号层级和间距都取这些页的中间值"
+
+msgid "Other usable pages"
+msgstr "其他可用的页"
+
+msgid "pages %(pages)s can be templates too: upload the file again with that number as the sample page"
+msgstr "第 %(pages)s 页也能做模板：再上传一次这个文件，「样张页」填对应页码"
+
+msgid "Headline"
+msgstr "主标题"
+
+msgid "Subheading"
+msgstr "小标题"
+
+msgid "Body"
+msgstr "正文"
+
+msgid "%(label)s as body"
+msgstr "%(label)s 同正文"
+
+msgid " (%(ratio)s × body)"
+msgstr "（正文的 %(ratio)s 倍）"
+
+msgid "Small"
+msgstr "小"
+
+msgid "Standard"
+msgstr "标准"
+
+msgid "Large"
+msgstr "大"
+
+msgid "Please fill in a number"
+msgstr "请填数字"
+
+msgid "Template “%(name)s” is in use: everyone who makes POPs can choose it"
+msgstr "模板「%(name)s」已启用，所有能生成 POP 的人都能选用"
+
+msgid "Saved: laying out and checking the trial pages again. POPs made from now on use the new settings; generate the ones already made again on POP Generator"
+msgstr "设置已保存，正在重新试排和检查。之后生成的 POP 按新设置排版；已经生成的要回到 POP 生成页重新生成"
+
+msgid "Saved: laying out and checking the trial pages again"
+msgstr "设置已保存，正在重新试排和检查"
+
+msgid "Done (%(fix)s): laying out and checking the trial pages again"
+msgstr "已%(fix)s，正在重新试排和检查"
+
+msgid "Sent to the administrator; the template can still be used or discarded"
+msgstr "已反馈给管理员；模板照样可以启用或放弃"
+
+msgid "Template “%(name)s” discarded"
+msgstr "已放弃模板「%(name)s」"
+
+msgid "Template “%(name)s” is disabled and no longer in the template list"
+msgstr "模板「%(name)s」已停用，不会再出现在模板列表里"
+
+msgid "Learned again from pages %(pages)s"
+msgstr "已用第 %(pages)s 页重新学习"
+
+msgid "Fewer than %(min)s finished pages to learn from: the layout now follows the sample page %(page)s only"
+msgstr "能学习的成品少于 %(min)s 页，改为只按第 %(page)s 页的样张排版"
+
+msgid "Check the trial pages"
+msgstr "试排确认"
+
+msgid "It joins the template list once confirmed; until then only the uploader and administrators see it."
+msgstr "确认后才出现在模板列表里；确认前只有上传人和管理员看得到。"
+
+msgid "In use"
+msgstr "已启用"
+
+msgid "Saved settings apply to POPs made from now on; generate the ones already made again on POP Generator."
+msgstr "改了设置保存后，之后生成的 POP 都按新设置；已经生成的回到 POP 生成页重新生成。"
+
+msgid "Disabled"
+msgstr "已停用"
+
+msgid "Discarding deletes this template and its file. Discard it?"
+msgstr "放弃后这个模板和文件会被删除，确定吗？"
+
+msgid "Discard"
+msgstr "放弃"
+
+msgid "Laying out and checking…"
+msgstr "正在试排和检查…"
+
+msgid "About a minute; the page updates itself. Meanwhile drag the box to see quick sketches."
+msgstr "大约 1 分钟，好了页面会自动更新；可以先拖框看小样。"
+
+msgid "Ready to use"
+msgstr "可以启用"
+
+msgid "Neither the checks nor the AI found anything to change"
+msgstr "代码检查和大模型都没有发现要改的问题"
+
+msgid "Better adjust first"
+msgstr "建议先调整"
+
+msgid "The problems below affect the print; it can still be used as it is"
+msgstr "下面的问题会影响印出来的效果；也可以照样启用"
+
+msgid "Confirm and use"
+msgstr "确认启用"
+
+msgid "Use it anyway"
+msgstr "仍然启用"
+
+msgid "Trial preview could not be generated."
+msgstr "试排预览生成失败。"
+
+msgid "Use Save and check again to retry."
+msgstr "可点击「保存并重新检查」重试。"
+
+#, python-format
+msgid "%(note)s Use Save and check again to retry."
+msgstr "%(note)s 可点击「保存并重新检查」重试。"
+
+msgid "The trial preview is still being prepared. Try again when it is ready."
+msgstr "试排预览正在生成，请完成后再确认。"
+
+msgid "AI feedback is pending and does not prevent confirmation."
+msgstr "大模型意见尚未返回，不影响确认启用。"
+
+msgid "The template's copy area could not be read."
+msgstr "无法读取模板的文案区。"
+
+msgid "You can use this template now. Trial previews are optional."
+msgstr "可以直接启用模板，无需等待试排预览。"
+
+msgid "Fix it for me: %(fix)s"
+msgstr "帮我改：%(fix)s"
+
+msgid "Try dragging the box or another step on the left; otherwise change the sample in PowerPoint"
+msgstr "在左边拖框或换档试试，不行就在 PowerPoint 里改样张"
+
+msgid "Worth a look:"
+msgstr "也可以看看："
+
+msgid "Copy area"
+msgstr "文案区"
+
+msgid "Sample picture on its way"
+msgstr "样张图生成中"
+
+msgid "No sample picture"
+msgstr "没有样张图"
+
+msgid "Logo and copy go only inside the orange box, which already keeps clear of the background's pictures."
+msgstr "Logo 和文案只排在橙色框里，系统已经避开背景上的图案。"
+
+msgid "Drag its edges; the sketches on the right follow."
+msgstr "拖框的四边可以改，右边的小样跟着变。"
+
+msgid "The blue box is the sample logo."
+msgstr "蓝框是样张上的示例 Logo。"
+
+msgid "Text size"
+msgstr "文字大小"
+
+msgid "Save and check again"
+msgstr "保存并重新检查"
+
+msgid "Back to automatic"
+msgstr "恢复自动"
+
+msgid "Settings changed, not saved yet"
+msgstr "设置改过，还没保存"
+
+msgid "%(count)s trial pages"
+msgstr "试排 %(count)s 页"
+
+msgid "Page 1 is the sample's own copy, then fixed hard cases; click to enlarge"
+msgstr "第 1 页是样张自己的文案，后面是固定的难例；点图放大"
+
+msgid "Trial page %(page)s"
+msgstr "试排第 %(page)s 页"
+
+msgid "Sketch"
+msgstr "示意"
+
+msgid "Chinese %(sizes)s pt"
+msgstr "中文字号 %(sizes)s pt"
+
+msgid "Laying out…"
+msgstr "正在试排…"
+
+msgid "No trial pages yet."
+msgstr "还没有试排结果。"
+
+msgid "Can't get it right?"
+msgstr "调不好？"
+
+msgid "When neither dragging nor the steps help, tell the administrator: the sample and the current settings go along. The template can still be used or discarded."
+msgstr "拖框、换档都排不好时，反馈给管理员：会带上样张和现在的设置。模板照样可以启用或放弃。"
+
+msgid "%(count)s messages are waiting."
+msgstr "已有 %(count)s 条反馈在等处理。"
+
+msgid "What goes wrong, e.g. with long copy the logo always overlaps the title above"
+msgstr "哪里排得不对，例如：长文案时 Logo 总是压到上面的标题"
+
+msgid "Tell the administrator"
+msgstr "反馈给管理员"
+
+msgid "Download the trial PPT"
+msgstr "下载试排 PPT"
+
+msgid "The AI's overall view (%(model)s):"
+msgstr "大模型的总体评价（%(model)s）："
+
+msgid "Needs a change"
+msgstr "需要改"
+
+msgid "Worth a look"
+msgstr "建议看看"
+
+msgid "%(place)s, "
+msgstr "%(place)s，"
+
+msgid "%(where)s: %(problem)s"
+msgstr "%(where)s：%(problem)s"
+
+msgid "A quick sketch in this template: the PPT's fonts differ slightly. Generate the POPs again to see the real page."
+msgstr "按这个模板画的小样，字体和 PPT 略有不同；重新生成 POP 后看真实的页面。"
+
+msgid "Brand name"
+msgstr "品牌名"
+
+msgid "Changes only this period's POP page. The Master Offer on Offer Overview and Strength Review stay as confirmed."
+msgstr "只改这一期的 POP 页面；Offer 总览里的 Master Offer 和强度对比仍按确认的 Offer。"
+
+msgid "Drawing…"
+msgstr "正在画…"
+
+msgid "Edit POP"
+msgstr "修改 POP"
+
+msgid "Fill in both Chinese and English for the POP"
+msgstr "POP 的中文和英文都要填写"
+
+msgid "Offer changed since POP edit"
+msgstr "修改 POP 后 Offer 有变化"
+
+msgid "POP edit removed: %(brand)s prints the confirmed offer again"
+msgstr "已取消 POP 修改：%(brand)s 改回用确认的 Offer"
+
+msgid "POP edit saved for %(brand)s: generate the POPs again to print it"
+msgstr "已保存 %(brand)s 的 POP 修改：重新生成 POP 后才印上"
+
+msgid "POP edited"
+msgstr "POP 已修改"
+
+msgid "Printed only when the brand has no logo."
+msgstr "只有品牌没有 Logo 时才会印品牌名。"
+
+msgid "Remove POP edit"
+msgstr "取消 POP 修改"
+
+msgid "The confirmed offer changed after this POP edit was saved: check it"
+msgstr "保存 POP 修改之后，确认的 Offer 又变了：请核对"
+
+msgid "No file selected"
+msgstr "未选择文件"
+
+msgid "One brand at a time: click it in the list below."
+msgstr "只换一个品牌的：在下面的列表里点这个品牌。"
+
+msgid "the store in %(villages)s"
+msgstr "%(villages)s的 1 家门店"
+
+msgid "POPs print logos in the template's one colour (usually black): the logo pictures on this page show how they print."
+msgstr "POP 上的 Logo 按模板的一种颜色印（通常是黑色）：本页的 Logo 图就是印出来的样子。"
+
+msgid "(No copy: saving it empty makes it no offer this period)"
+msgstr "（没有文案：留空保存就是本期无 Offer）"
+
+msgid "AI copy"
+msgstr "AI 文案"
+
+msgid "Changes only this period's POP page. The offer on Offer Overview and Strength Review stays as it is."
+msgstr "只改这一期这家店的 POP 页，Offer 总览和 Offer 强度对比里的文案不变。"
+
+msgid "Edited"
+msgstr "已修改"
+
+msgid "No AI copy yet"
+msgstr "还没有 AI 文案"
+
+msgid "Nothing needs confirming: the copy shown is what prints. “Edit” opens it with its POP preview; Ctrl + Enter saves and moves on to the next offer. Saving a “Need review” offer, changed or not, marks it reviewed. For TBD, store closed or renovation, save the copy empty: the period has no offer. Copy can be added later."
+msgstr "不需要逐条确认：这里显示的文案就是 POP 上印的。点「编辑」打开文案和 POP 预览，Ctrl + Enter 保存并跳到下一条。「需要关注」的 Offer 保存一次（改不改都行）就算看过了。TBD、关店、装修这类，把文案清空保存，本期就是无 Offer；之后可以再补上文案。"
+
+msgid "One A4 page per store, brands A–Z, from the offers included in POP: Retail's edited copy, else the AI's."
+msgstr "每家店一页 A4，按品牌 A–Z 排列；用出 POP 的 Offer：Retail 改过的用改后的文案，没改的用 AI 文案。"
+
+msgid "POP edit removed: %(brand)s prints the offer again"
+msgstr "已取消 POP 修改：%(brand)s 重新印 Offer 的文案"
+
+msgid "Reviewed"
+msgstr "已查看"
+
+msgid "Saved: %(brand)s"
+msgstr "已保存：%(brand)s"
+
+msgid "Saved: %(brand)s has no offer this period (no copy)"
+msgstr "已保存：%(brand)s 本期无 Offer（没有文案）"
+
+msgid "Store input on the left, the AI's POP copy on the right: each item in Chinese above English, as on the POP. The AI's copy counts as soon as it is ready, for Strength Review and the POP Generator: read it, and click Edit only to change it."
+msgstr "左边是店铺填写的原文，右边是 AI 整理的 POP 文案：每一项中文在上、英文在下，和 POP 上一样。AI 文案一出来就生效，用于 Offer 强度对比和 POP 生成：看一遍，需要改的才点「编辑」。"
+
+msgid "The offer changed after this POP edit was saved: check it"
+msgstr "保存 POP 修改之后 Offer 又变了，请核对"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "No copy"
+msgstr "没有文案"
+
+msgid "The original isn't an offer (TBD, store closed, renovation...): click Edit and save the copy empty, and the period has no offer."
+msgstr "原文不是有效的 Offer（如 TBD、关店、装修）：点「编辑」把文案清空保存，就是本期无 Offer"
+
+#: apps/ai/standardize.py
+msgid "The original does not say SELECTED ITEMS. AI added a scope; please check it."
+msgstr "原文没有「精选商品」，AI 补上了适用范围，请核对。"
+
+
+#: apps/pop/generator.py
+msgid "Chinese and English need checking"
+msgstr "中英文业务条件需要核对"
+
+# LDAP sign-in and the single-step access application.
+
+msgid "Corporate sign-in is temporarily unavailable. Please try again later."
+msgstr "公司登录服务暂时不可用，请稍后重试。"
+
+msgid "Reason for access"
+msgstr "申请理由"
+
+msgid "Requested villages"
+msgstr "申请购物村"
+
+msgid "Request access"
+msgstr "申请权限"
+
+msgid "Retail Hub access"
+msgstr "Retail Hub 权限申请"
+
+msgid "Your identity is verified, but your Retail Hub role or village access has not been assigned."
+msgstr "您的身份已验证，但尚未分配 Retail Hub 角色或购物村权限。"
+
+msgid "Your access request is waiting for administrator approval."
+msgstr "您的权限申请正在等待管理员审批。"
+
+msgid "Your access request was declined."
+msgstr "您的权限申请已被拒绝。"
+
+msgid "Your previous request was approved, but you currently have no access. You can apply again."
+msgstr "之前的申请已批准，但您当前没有有效权限，可以重新申请。"
+
+msgid "Submit access request"
+msgstr "提交权限申请"
+
+msgid "Check access"
+msgstr "检查权限"
+
+msgid "Use your corporate AD account and password."
+msgstr "请使用公司 AD 账号和密码登录。"
+
+msgid "Apply period"
+msgstr "应用期次"
+
+msgid "Choose a period"
+msgstr "选择一期"
+
+msgid "Custom date range"
+msgstr "自定义日期范围"
+
+msgid "Apply range"
+msgstr "应用日期范围"
+
+msgid "Current selection"
+msgstr "当前选择"
+
+msgid "Compare current offers with one selected comparable group. Search dates find groups; only the selected group is used."
+msgstr "将当前 Offer 与选定的一组对照 Offer 比较。日期范围仅用于查找候选，实际比较只使用所选组。"
+
+msgid "Comparable Period"
+msgstr "对照期"
+
+msgid "Comparable Offer"
+msgstr "对照 Offer"
+
+msgid "Current Offer"
+msgstr "当前 Offer"
+
+msgid "Current Offer (Chinese)"
+msgstr "当前 Offer（中文）"
+
+msgid "Current Offer (English)"
+msgstr "当前 Offer（英文）"
+
+msgid "No Comparable Offer"
+msgstr "无对照 Offer"
+
+msgid "No comparable group selected"
+msgstr "尚未选择对照组"
+
+msgid "Find or change comparable group"
+msgstr "查找或更换对照组"
+
+msgid "Campaign or period name"
+msgstr "活动或期次名称"
+
+msgid "Find groups"
+msgstr "查找候选组"
+
+msgid "Preview"
+msgstr "预览"
+
+msgid "No offers in this group"
+msgstr "本组暂无 Offer"
+
+msgid "No groups match. Try a wider date range or another name."
+msgstr "未找到候选组，请扩大日期范围或更换名称。"
+
+msgid "Apply comparable group"
+msgstr "应用对照组"
+
+msgid "Compare / retry pending offers"
+msgstr "比较 / 重试待比较 Offer"
+
+msgid "Offer rows"
+msgstr "Offer 记录数"
+
+msgid "Choose this store's comparable offer"
+msgstr "选择该店用于对照的 Offer"
+
+msgid "Choose an offer"
+msgstr "选择一条 Offer"
+
+msgid "Select a comparable group to compare"
+msgstr "请先选择用于比较的对照组"
+
+msgid "Select a comparable group"
+msgstr "请选择对照组"
+
+msgid "Waiting for comparison"
+msgstr "待比较"
+
+msgid "Comparison task"
+msgstr "比较任务"
+
+msgid "Generate POP"
+msgstr "生成 POP"
+
+msgid "Choose one collection period for this POP batch. A date range does not generate multiple periods."
+msgstr "请选择本次 POP 使用的一个收集期。不会按查询范围自动生成多期 POP。"
+
+msgid "Multiple independent offers: clarify the source relationship"
+msgstr "存在多条独立 Offer，需明确来源关系"
+
+msgid "Apply"
+msgstr "应用"
+
+msgid "Local acceptance environment: synthetic data and offline AI. Not a production comparison verdict."
+msgstr "本地验收环境：演示数据与离线 AI，不代表生产比较结论。"
+
+msgid "Demo data"
+msgstr "演示数据"
+
+msgid "Choose start date"
+msgstr "选择开始日期"
+
+msgid "Choose end date"
+msgstr "选择结束日期"
+
+msgid "Choose date"
+msgstr "选择日期"
+
+msgid "View date range"
+msgstr "查看此日期范围"
+
+msgid "POP Copy (Chinese above English per item)"
+msgstr "POP 文案（每项中文在上、英文在下）"
+
+msgid "Needs adjustment before printing"
+msgstr "打印前需调整"
+
+msgid "Page %(page)s · %(brand)s"
+msgstr "第 %(page)s 页 · %(brand)s"
+
+msgid "Editable draft · %(count)s pages need adjustment (not ready to print)"
+msgstr "待调整稿 · %(count)s 页需调整（不可直接打印）"
+
+msgid "Adjust the listed pages in PowerPoint before printing. Full copy is retained; previews may be clipped."
+msgstr "请在 PowerPoint 中调整下列页面后再打印。文案已完整保留，预览可能显示不全。"
+
+msgid "Download editable draft PPT"
+msgstr "下载可编辑待调整稿 PPT"
+
+msgid "Editable draft — not ready to print"
+msgstr "待调整稿 — 不可直接打印"
+
+msgid "The upstream offer changed. Refresh the page and review the latest version."
+msgstr "上游 Offer 已变化，请刷新页面并复核最新版本。"
+
+msgid "There is no failed AI draft to retry."
+msgstr "没有需要重试的 AI 草稿。"
+
+msgid "The latest AI draft is not ready yet."
+msgstr "最新 AI 草稿尚未生成。"
+
+msgid "Unknown upstream review action."
+msgstr "未知的上游变更复核操作。"
+
+msgid "AI draft queued for retry."
+msgstr "已安排重新生成 AI 草稿。"
+
+msgid "Kept the current Master Offer and marked the upstream change reviewed."
+msgstr "已沿用当前 Master Offer，并标记上游变更已复核。"
+
+msgid "Upstream copy changed · review needed"
+msgstr "上游文案已更新，待复核"
+
+msgid "Upstream dates changed · review needed"
+msgstr "有效期已变更，待复核"
+
+msgid "Previous validity dates"
+msgstr "原有效期"
+
+msgid "New validity dates"
+msgstr "新有效期"
+
+msgid "Previous store input"
+msgstr "旧源文案"
+
+msgid "Updated store input"
+msgstr "新源文案"
+
+msgid "Current Master Offer"
+msgstr "当前生效 Master Offer"
+
+msgid "New AI draft (not in use)"
+msgstr "新 AI 草稿（未生效）"
+
+msgid "AI draft generation failed:"
+msgstr "AI 草稿生成失败："
+
+msgid "Waiting for a new AI draft."
+msgstr "等待生成新 AI 草稿。"
+
+msgid "Adopt AI draft"
+msgstr "采用新草稿"
+
+msgid "Retry AI draft"
+msgstr "重新生成草稿"
+
+msgid "Keep current Master Offer"
+msgstr "确认沿用原稿"
+
+msgid "Use Edit to save your own copy."
+msgstr "也可使用「编辑」保存人工修改的文案。"
+
+msgid "The upstream offer changed. Review the latest version before saving."
+msgstr "上游 Offer 已更新，请核对最新版后再保存。"
+
+msgid "Open latest Offer in a new tab"
+msgstr "在新标签页打开最新版 Offer"
+
+msgid "The save could not be confirmed. Your edits are still here. Open the latest page to check before trying again."
+msgstr "暂时无法确认是否保存成功，输入仍在当前窗口。请打开最新版核对后再重试。"
+
+msgid "Your unsaved text is still in this window. Copy it before closing or refreshing this tab."
+msgstr "未保存的文案仍在此窗口，关闭或刷新此标签页前请先复制。"
+
+msgid "Not compared"
+msgstr "未判定"
+
+msgid "More than one comparable offer matches this brand."
+msgstr "该品牌匹配到多条不同的对照 Offer。"
+
+msgid "Select a different comparable period."
+msgstr "请选择不同的对照期。"
+
+msgid "Automatic comparison only runs on submitted offers."
+msgstr "可查看文案对照；自动判定仅用于店铺提交的 Offer。"
+
+msgid "Automatic"
+msgstr "自动"
+
+msgid "White"
+msgstr "白色"
+
+msgid "Black"
+msgstr "黑色"
+
+msgid "Automatic follows an explicit sample effect first, otherwise it chooses black or white for the background behind the logo."
+msgstr "自动优先沿用样张指定的亮度效果，否则按 Logo 所在位置的背景选择黑色或白色。"
+
+msgid "Choose Automatic, White or Black for the logo colour."
+msgstr "Logo 颜色请选择自动、白色或黑色。"
+
+# Retail Hub release drawer
+msgid "What's new"
+msgstr "版本更新"
+
+msgid "New version available"
+msgstr "有新版本"
+
+msgid "Latest version"
+msgstr "最新版本"
+
+msgid "Version history"
+msgstr "历史版本"
+
+msgid "Added"
+msgstr "新增"
+
+msgid "Improved"
+msgstr "优化"
+
+msgid "Fixed"
+msgstr "修复"
+
+msgid "Business weeks and clearer copy feedback"
+msgstr "查看业务周，核对优惠条件"
+
+msgid "Business weeks in the calendar"
+msgstr "月历显示业务周"
+
+msgid "When choosing an offer period, look beside each week for the business year and week number."
+msgstr "选择 Offer 周期时，可在月历左侧查看每周对应的业务年份和周号。"
+
+msgid "Check offer conditions before printing"
+msgstr "核对优惠条件"
+
+msgid "If a change to the Chinese copy appears to omit a spending condition or exclusion, you can review the reminder after saving."
+msgstr "精简中文文案时，如果可能遗漏了消费金额的计算方式或不适用的商品，保存后会提示你核对。"
+
+msgid "Save and return to the list"
+msgstr "保存后自动关闭编辑窗口"
+
+msgid "After a successful save, the editor closes and the list refreshes. If saving fails, your draft stays open."
+msgstr "保存成功后，编辑窗口自动关闭，列表同步刷新。若保存失败，窗口会保留你输入的内容。"
+
+msgid "More flexible POP templates and logos"
+msgstr "更灵活地设置 POP 模板与 Logo"
+
+msgid "Automatic logo colour"
+msgstr "自动选择 Logo 颜色"
+
+msgid "Choose Auto to match the logo to the background, or choose black or white for a specific brand."
+msgstr "选择「自动」后，系统会根据模板底色选择黑色或白色 Logo。你也可以按品牌要求手动指定颜色。"
+
+msgid "Template activation"
+msgstr "启用模板"
+
+msgid "Once the copy area is editable, you can save it and enable the template without waiting for the preview."
+msgstr "文案区可以编辑后，即可保存并启用模板，无需等待预览完成。"
+
+msgid "Faster brand search in Strength Review"
+msgstr "在强度对比中快速查找品牌"
+
+msgid "Search as you type"
+msgstr "输入品牌后自动搜索"
+
+msgid "Pause after typing a brand or press Enter to see matching offers. Clear the search to see all brands again."
+msgstr "输入品牌后稍作停顿，或直接按回车，即可看到匹配的优惠。清空搜索框可恢复全部品牌。"
+
+msgid "Compare past offers by period"
+msgstr "按活动期对比历史优惠"
+
+msgid "Historical offers in Strength Review"
+msgstr "在强度对比中查看历史活动"
+
+msgid "Choose a past campaign on the left to see its dates and copy. Select another period on the right to compare offers."
+msgstr "在左侧选择历史活动，查看活动日期和优惠文案；在右侧选择另一期，即可对照两期优惠。"
+
+msgid "Look up past campaigns"
+msgstr "查询往期活动"
+
+msgid "Historical offers in the overview"
+msgstr "在总览中查找历史优惠"
+
+msgid "Choose an imported period to find previous offers by village or brand. Historical records are read-only."
+msgstr "选择已导入的历史活动期，再按购物村或品牌查找往期优惠。历史记录仅供查阅。"
+
+msgid "Retail Hub launches"
+msgstr "Retail Hub 正式上线"
+
+msgid "From store submissions to printed offers"
+msgstr "从门店提交到制作 POP"
+
+msgid "Review bilingual copy, compare offers across periods and prepare POP files for your stores."
+msgstr "查看门店提交的优惠、核对中英文文案、对比不同期次的优惠，并为门店制作 POP 文件。"
+
+# Edit POP: one page only
+msgid "Choose a logo size from 50% to 200% in steps of 5%."
+msgstr "请选择 50% 至 200% 的 Logo 大小，每次调整 5%。"
+
+msgid "This store has no logo to resize."
+msgstr "该店铺没有可调整大小的 Logo。"
+
+msgid "Updated sketch · regenerate PPT"
+msgstr "调整后的小样，请重新生成 PPT"
+
+msgid "POP preview"
+msgstr "POP 预览"
+
+msgid "Preview unavailable. Try adjusting the size again or reopen the editor."
+msgstr "预览未能加载，请重新调整大小或重新打开编辑窗口。"
+
+msgid "Reset to auto"
+msgstr "恢复自动"
+
+msgid "Make logo smaller"
+msgstr "缩小 Logo"
+
+msgid "Make logo larger"
+msgstr "放大 Logo"
+
+msgid "100% follows the space available on this page. Adjustments stay centred and apply only to this store, period and template."
+msgstr "100% 按本页留白自动适配。仅调整本期、本店和当前模板，等比居中，不超过文案宽度。"
+
+msgid "Remove copy edit"
+msgstr "恢复原文案"
+
+msgid "Page logo size"
+msgstr "本页 Logo 大小"
+
+msgid "POP logo sizing and recent offer copy fixes"
+msgstr "POP Logo 大小调整与近期文案修复"
+
+msgid "Earlier fix: AI-standardised copy"
+msgstr "此前修复：AI 标准化文案"
+
+msgid "New AI copy uses “SELECTED ITEMS” for “精选款” and writes out collection years in full, such as “2026” instead of “26” for an autumn/winter collection. Previously saved copy stays unchanged."
+msgstr "新生成的 AI 文案将「精选款」统一为「精选商品」，并补全明确的系列年份，例如将「26秋冬」写为「2026年秋冬」。已保存的文案不变。"
+
+msgid "Earlier fix: the editor closes after saving"
+msgstr "此前修复：保存成功后自动关闭编辑框"
+
+msgid "In Offer Overview, the editor closes and the list refreshes after you save successfully. If saving fails, your draft stays open so you can try again."
+msgstr "在 Offer Overview 点击「保存」后，保存成功会自动关闭编辑框并刷新列表。若保存失败，编辑框会保留你的输入，方便修改后重试。"
+
+msgid "Automatic logo sizing"
+msgstr "Logo 随页面留白自动调整"
+
+msgid "When you generate a POP, the logo scales to fit the space left by the copy and keeps its proportions."
+msgstr "生成 POP 时，系统根据本页文案和留白调整 Logo 大小，保持原有比例。"
+
+msgid "Resize a logo on one page"
+msgstr "单独调整一张海报的 Logo"
+
+msgid "In Edit POP, use the slider to resize the logo from 50% to 200%. Choose Reset to auto to return to 100%. Save and regenerate the PPT to apply the change to this store, period and template only."
+msgstr "在「修改 POP」中拖动滑块，可将 Logo 等比缩放至 50%–200%，也可恢复自动大小（100%）。保存后重新生成 PPT，调整仅对当前店铺、期次和模板生效。"
+
+msgid "See what changed"
+msgstr "查看版本更新"
+
+msgid "Select the megaphone in the top right to read current and past updates. An orange dot marks an unread release."
+msgstr "点击右上角的小喇叭，查看本次更新和历史版本。橙点表示有尚未查看的新版本。"
+
+msgid "Fixed terminology"
+msgstr "固定用语"
+
+msgid "Translation or wording"
+msgstr "翻译或表达"
+
+msgid "Grouping or order"
+msgstr "分项或顺序"
+
+msgid "Numbers or units"
+msgstr "数字或单位"
+
+msgid "Offer conditions"
+msgstr "适用条件"
+
+msgid "Store correction"
+msgstr "门店更正"
+
+msgid "Layout only"
+msgstr "仅版面"
+
+msgid "Other reason"
+msgstr "其他原因"
+
+msgid "Reason for this edit (optional)"
+msgstr "修改原因（选填）"
+
+msgid "What changed and why?"
+msgstr "具体改动和原因"
+
+msgid "Saved, but the copy history is incomplete. Contact support."
+msgstr "已保存，但文案历史记录不完整，请联系维护人员。"
+
+msgid "Offer copy feedback and rule history"
+msgstr "Offer 文案反馈与规则追溯"
+
+msgid "Explain an edit in Offer Overview"
+msgstr "修改 Offer 时可填写原因"
+
+msgid "Open “Reason for this edit” to select a category or add a note. You can still save without filling it in."
+msgstr "编辑文案时，展开「修改原因（选填）」即可选择原因或写下说明。不填写也能照常保存。"
+
+msgid "Review how copy changed"
+msgstr "查看文案变化过程"
+
+msgid "Authorised users can review new AI drafts, wording corrections and saved edits in the admin area. Earlier offers are not rewritten."
+msgstr "有权限的用户可在后台查看新记录的 AI 初稿、系统修正和人工修改。已有文案不会被重写。"
+
+msgid "Compare rules and review feedback"
+msgstr "比较规则版本与复核建议"
+
+msgid "The admin area brings together copy rules, examples and feedback. Accepting a suggestion does not change live rules automatically."
+msgstr "后台集中展示标准化规则、示例和反馈，支持比较版本。采纳建议不会自动改动线上规则。"
+
+msgid "POP previews and template colours"
+msgstr "POP 预览与模板配色"
+
+msgid "Find your previews when you return"
+msgstr "重新打开生成页时找回预览"
+
+msgid "Reopen POP Generator for the same period to see matching previews. When the original image is missing, eligible pages show a labelled illustration based on current content. Existing files are unchanged."
+msgstr "再次打开同一期的 POP 生成页时，优先显示匹配的原预览。原图缺失时，符合条件的页面会按当前内容显示标有“示意”的预览。已有文件不会改动。"
+
+msgid "Keep the template text colours"
+msgstr "保留模板文字颜色"
+
+msgid "Fixed incorrect theme text colours in some previews. Newly generated PPTs retain the template colour mapping."
+msgstr "修复部分模板预览中文字颜色显示不正确的问题。新生成的 PPT 会保留模板的主题配色映射。"
+
+msgid "Choose a Pop-up role"
+msgstr "请选择快闪活动角色"
+
+msgid "Offer / existing workbench access"
+msgstr "Offer／现有工作台权限"
+
+msgid "Pop-up Approver"
+msgstr "快闪活动审批人"
+
+msgid "Pop-up Booker"
+msgstr "快闪活动预订申请人"
+
+msgid "Pop-up Viewer"
+msgstr "快闪活动查看者"
+
+msgid "Pop-up is available for Suzhou Village only."
+msgstr "快闪活动日历目前仅对苏州购物村开放。"
+
+msgid "Pop-up role"
+msgstr "快闪活动角色"
+
+msgid "Request a Pop-up role for Suzhou Village."
+msgstr "申请苏州购物村的快闪活动角色。"
+
+msgid "Pop-up access is available only for Suzhou Village (SZV)."
+msgstr "快闪活动权限仅适用于苏州购物村（SZV）。"
+
+msgid "The account must already have Suzhou village access to add a Pop-up role."
+msgstr "账号必须已具备苏州购物村权限，才能添加快闪活动角色。"
+
+msgid "Choose a valid Pop-up role."
+msgstr "请选择有效的快闪活动角色。"
+
+msgid "Choose a Pop-up role for this request."
+msgstr "请为此申请选择快闪活动角色。"

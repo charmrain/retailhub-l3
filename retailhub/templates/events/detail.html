@@ -1,0 +1,61 @@
+<dialog class="booking-dialog" open aria-labelledby="booking-dialog-title" data-return-url="{{ back_url }}">
+  <div class="booking-dialog-content">
+    <header class="booking-dialog-header">
+      <div>
+        <h2 id="booking-dialog-title">{{ booking.brand }}</h2>
+        <p>{{ booking.unit_label }} · Week {{ booking.week.week_number }} · {{ booking.week_id|date:"M j, Y" }}</p>
+      </div>
+      <a class="booking-dialog-close" href="{{ back_url }}" aria-label="Close booking details" autofocus>×</a>
+    </header>
+    <div class="booking-dialog-body">
+      {% for message in messages %}<p class="booking-message {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+      <span class="booking-status booking-status-{{ booking.status }}">{{ booking.get_status_display }}</span>
+      {% if booking.contract_signed %}<span class="sg-tag">Contract signed</span>{% endif %}
+      <dl class="booking-fields booking-summary">
+      <div><dt>Requested by</dt><dd>{{ booking.requested_by.get_full_name|default:booking.requested_by.username }}</dd></div>
+      <div><dt>Lease ID</dt><dd>{{ booking.lease_id|default:"—" }}</dd></div>
+      {% if booking.reviewed_by %}<div><dt>Reviewed by</dt><dd>{{ booking.reviewed_by.get_full_name|default:booking.reviewed_by.username }}</dd></div>{% endif %}
+      <div><dt>Sales target (RMB)</dt><dd>{{ booking.sales_target|default_if_none:"—" }}</dd></div>
+      <div><dt>Footfall target</dt><dd>{{ booking.footfall_target|default_if_none:"—" }}</dd></div>
+      <div><dt>Total stock</dt><dd>{{ booking.stock|default_if_none:"—" }}</dd></div>
+      <div><dt>Stock value after discount (RMB)</dt><dd>{{ booking.stock_value|default_if_none:"—" }}</dd></div>
+      <div><dt>Discount range</dt><dd>{{ booking.discount_range|default:"—" }}</dd></div>
+      <div><dt>Average discount (%)</dt><dd>{{ booking.average_discount|default_if_none:"—" }}</dd></div>
+      <div><dt>Check-in</dt><dd>{{ booking.check_in|default_if_none:"—" }}</dd></div>
+      <div><dt>Check-out</dt><dd>{{ booking.check_out|default_if_none:"—" }}</dd></div>
+      <div>
+        <dt>Merchandise list</dt>
+        <dd>
+          {% if booking.merchandise_file %}
+            <a href="{% url 'events:merchandise' booking.pk %}">{{ booking.merchandise_filename }}</a>
+          {% else %}
+            No file uploaded
+          {% endif %}
+        </dd>
+      </div>
+      <div><dt>Vinyl needed</dt><dd>{{ booking.vinyl|yesno:"Yes,No" }}</dd></div>
+      <div><dt>Support PT needed</dt><dd>{{ booking.part_time_support|yesno:"Yes,No" }}</dd></div>
+      <div><dt>Furniture moving needed</dt><dd>{{ booking.furniture|yesno:"Yes,No" }}</dd></div>
+      <div><dt>Notes</dt><dd>{{ booking.notes|default:"—"|linebreaksbr }}</dd></div>
+      </dl>
+      {% if can_approve and booking.status == "tbc" %}
+        <p>Confirming this booking moves overlapping requests for the same week to the waitlist.</p>
+      {% endif %}
+    </div>
+    <footer class="booking-dialog-footer">
+      <a class="btn" href="{{ back_url }}">Close</a>
+      {% if can_approve and booking.status == "tbc" %}
+        <form method="post" action="{% url 'events:approve' booking.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="slot" value="{{ booking.slot_key }}">
+          <button class="btn primary" type="submit">Confirm booking</button>
+        </form>
+      {% elif can_approve and booking.status == "confirmed" %}
+        <form method="post" action="{% url 'events:contract' booking.pk %}">
+          {% csrf_token %}
+          <button class="btn primary" type="submit" name="signed" value="{% if booking.contract_signed %}0{% else %}1{% endif %}">{% if booking.contract_signed %}Mark contract as unsigned{% else %}Mark contract as signed{% endif %}</button>
+        </form>
+      {% endif %}
+    </footer>
+  </div>
+</dialog>

@@ -1,0 +1,25 @@
+{% load i18n %}{% comment %}
+A filter that takes several values (Village, RM): a dropdown of checkboxes with "Select all" first (Cassandra's v11
+design), submitted as ?name=a&name=b. Nothing ticked is everything, shown as "All". `choice`: {name, label, selected,
+text, options: [{value, villages, hidden}]} (apps/stores/scope.py choice). static/js/retailhub.js applies a tick
+straight away, narrows RM to the ticked villages and filters a long list as you type; without the script the
+checkboxes and the form's button still work.
+{% endcomment %}
+<div class="field">
+  <span class="label" id="{{ choice.name }}-label">{{ choice.label }}</span>
+  <details class="multi{% if choice.selected %} chosen{% endif %}" data-multi="{{ choice.name }}">
+    <summary aria-labelledby="{{ choice.name }}-label {{ choice.name }}-text"><span id="{{ choice.name }}-text" data-multi-text>{{ choice.text }}</span></summary>
+    <div class="multi-panel">
+      {% if choice.options|length > 8 %}<input type="search" class="multi-find" placeholder="{% blocktranslate trimmed with label=choice.label %}Search {{ label }}{% endblocktranslate %}" aria-label="{% blocktranslate trimmed with label=choice.label %}Search {{ label }}{% endblocktranslate %}" autocomplete="off" data-multi-find>{% endif %}
+      <div class="multi-options">
+        {% if choice.options %}<label class="all"><input type="checkbox" data-multi-all{% if choice.selected and choice.selected|length == choice.options|length %} checked{% endif %}><span>{% translate "Select all" %}</span></label>{% endif %}
+        {% for option in choice.options %}
+        <label{% if option.villages %} data-villages="{{ option.villages }}"{% endif %}{% if option.hidden %} hidden{% endif %}><input type="checkbox" name="{{ choice.name }}" value="{{ option.value }}"{% if option.value in choice.selected %} checked{% endif %}><span>{{ option.value }}</span></label>
+        {% empty %}
+        <p class="multi-none">{% translate "Nothing to choose this period" %}</p>
+        {% endfor %}
+        <p class="multi-none" data-multi-none hidden>{% translate "No match" %}</p>
+      </div>
+    </div>
+  </details>
+</div>

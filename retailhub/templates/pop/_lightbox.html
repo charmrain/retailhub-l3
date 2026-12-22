@@ -1,0 +1,11 @@
+{% load i18n %}<dialog class="lightbox" id="lightbox" aria-label="{% translate 'Large picture' %}">
+  <div class="lb-top"><b data-lb-title></b><span data-lb-count></span><button type="button" class="sm" data-lb-edit hidden>{% translate "Edit POP" %}</button><span data-lb-hint>{% translate 'Click the picture for full size; ← → to turn pages; Esc to close' %}</span></div>
+  <button type="button" class="lb-close" data-lb-close aria-label="{% translate 'Close' %}">×</button>
+  <button type="button" class="lb-prev" data-lb-prev aria-label="{% translate 'Previous picture' %}">‹</button>
+  <div class="lb-stage" data-lb-stage><img alt="" data-lb-image></div>
+  <button type="button" class="lb-next" data-lb-next aria-label="{% translate 'Next picture' %}">›</button>
+  <div>
+    <div class="lb-strip" data-lb-strip></div>
+    <p class="lb-note">{% translate 'Previews are for checking the layout; print the downloaded PPT.' %}</p>
+  </div>
+</dialog>

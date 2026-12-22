@@ -1,0 +1,6 @@
+{% load i18n %}
+          <div class="pop-copy{% if row.mismatch %} whole{% endif %}" aria-label="{% blocktranslate trimmed with brand=row.brand %}{{ brand }} POP copy{% endblocktranslate %}">
+            {% for cn, en in row.pairs %}<div class="pair"><span class="cn">{{ cn }}</span><span class="en">{{ en }}</span></div>
+            {% empty %}<span class="none">{% if offer.review_status == "no_offer" or row.no_offer %}{% translate "(No offer this period)" %}{% elif row.reviewable %}{% translate "(No copy: saving it empty makes it no offer this period)" %}{% else %}{% translate "(No copy)" %}{% endif %}</span>{% endfor %}
+          </div>
+          {% if row.mismatch %}<p class="layout-warn">{{ row.mismatch }}</p>{% endif %}

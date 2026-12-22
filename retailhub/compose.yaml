@@ -1,0 +1,14 @@
+# Shared application only. Local MySQL lives in compose.override.yaml;
+# production uses Tencent Cloud managed MySQL, never an in-VM database.
+name: retailhub
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+        APT_MIRROR: ${APT_MIRROR:-}
+        SUPERCRONIC_URL: ${SUPERCRONIC_URL:-}
+    env_file: ${RETAILHUB_ENV_FILE:-.env}
+    restart: unless-stopped

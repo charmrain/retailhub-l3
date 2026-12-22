@@ -1,0 +1,10 @@
+{
+  "items": [
+    {"id": "OF20261102000123", "lease_id": "GGOOH3", "week_start": "2026-11-02", "week_label": "2026-W45", "status": "active", "offer_text": "selected items addtional 20% off, buy 2 extra 10 off", "version": 2, "submitted_by": "U10023", "submitted_at": "2026-11-02T10:15:00+08:00", "updated_by": "U10031", "updated_at": "2026-11-03T09:40:00+08:00"},
+    {"id": "OF20261102000124", "lease_id": "ISMIS1", "week_start": "2026-11-02", "week_label": "2026-W45", "status": "no_offer", "offer_text": "", "version": 1, "submitted_by": "U20007", "submitted_at": "2026-11-02T11:02:00+08:00", "updated_by": "U20007", "updated_at": "2026-11-02T11:02:00+08:00"},
+    {"id": "OF20261102000131", "lease_id": "ERDOS9", "week_start": "2026-11-02", "week_label": "2026-W45", "status": "active", "offer_text": "正价商品2件9折，3件8折", "version": 1, "submitted_by": "U30012", "submitted_at": "2026-11-02T14:20:00+08:00", "updated_by": "U30012", "updated_at": "2026-11-02T14:20:00+08:00"},
+    {"id": "OF20261102000140", "lease_id": "BONPS2", "week_start": "2026-11-02", "week_label": "2026-W45", "status": "withdrawn", "offer_text": "Buy 1 get 1 50% off", "version": 3, "submitted_by": "U30044", "submitted_at": "2026-11-02T09:05:00+08:00", "updated_by": "U30044", "updated_at": "2026-11-02T18:30:00+08:00"},
+    {"id": "OF20261102000152", "lease_id": "NEWXH1", "week_start": "2026-11-02", "week_label": "2026-W45", "status": "active", "offer_text": "Members enjoy extra 10% off", "version": 1, "submitted_by": "U10088", "submitted_at": "2026-11-02T16:45:00+08:00", "updated_by": "U10088", "updated_at": "2026-11-02T16:45:00+08:00"},
+    {"id": "OF20261026000045", "lease_id": "GGOOH3", "week_start": "2026-10-26", "week_label": "2026-W44", "status": "active", "offer_text": "Selected items 30% off", "version": 1, "submitted_by": "U10023", "submitted_at": "2026-10-26T10:00:00+08:00", "updated_by": "U10023", "updated_at": "2026-10-26T10:00:00+08:00"}
+  ]
+}

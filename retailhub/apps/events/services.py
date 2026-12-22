@@ -1,0 +1,132 @@
+import logging
+from pathlib import Path
+from uuid import uuid4
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.audit.events import record_event
+from apps.audit.models import AuditLog
+from apps.stores.models import BusinessCalendarWeek
+
+from .models import Booking, BookingUnit, UNIT_SELECTIONS, Unit
+
+
+logger = logging.getLogger(__name__)
+
+
+class SlotUnavailable(Exception):
+    pass
+
+
+def booking_audit(action, booking, user, **detail):
+    record_event(
+        AuditLog.Category.CHANGE, action, user=user, object_type="events.Booking",
+        object_id=booking.pk, detail=detail,
+    )
+
+
+def ensure_units_available(week, units):
+    if Booking.objects.filter(week=week, status=Booking.Status.CONFIRMED, units__code__in=units).exists():
+        raise SlotUnavailable("A selected unit is already booked this week.")
+
+
+def submit(week, user, selection, fields, *, merchandise_file=None):
+    units = UNIT_SELECTIONS[selection]
+    booking = Booking(week=week, requested_by=user, **fields)
+    try:
+        with transaction.atomic():
+            # All writers for a week lock the same MySQL row before checking availability.
+            BusinessCalendarWeek.objects.select_for_update().get(pk=week.pk)
+            ensure_units_available(week, units)
+            if merchandise_file:
+                booking.merchandise_filename = merchandise_file.name
+                extension = Path(merchandise_file.name).suffix.lower()
+                booking.merchandise_file.save(f"{uuid4().hex}{extension}", merchandise_file, save=False)
+            booking.save(force_insert=True)
+            BookingUnit.objects.bulk_create([BookingUnit(booking=booking, code=unit) for unit in units])
+            booking_audit("popup_requested", booking, user)
+    except Exception:
+        if booking.merchandise_file:
+            try:
+                booking.merchandise_file.delete(save=False)
+            except OSError:
+                logger.exception("Could not clean up the merchandise file after booking submission failed.")
+        raise
+    return booking
+
+
+@transaction.atomic
+def resubmit(booking, user, week, unit):
+    previous_week = booking.week_id
+    # Lock both weeks in the same order, including when two moves go in opposite directions.
+    list(BusinessCalendarWeek.objects.select_for_update().filter(pk__in=(previous_week, week.pk)).order_by("pk"))
+    booking.refresh_from_db()
+    if booking.week_id != previous_week or booking.status != Booking.Status.WAITLIST:
+        raise SlotUnavailable("This proposal is no longer on the waitlist for that slot.")
+    previous_units = set(booking.units.values_list("code", flat=True))
+    if len(previous_units) > 1:
+        if unit not in previous_units:
+            raise SlotUnavailable("This proposal needs both M5.1 and M5.2. Choose one of those columns.")
+        units = previous_units
+    else:
+        units = {Unit(unit)}
+    ensure_units_available(week, units)
+
+    week_offset = week.pk - previous_week
+    for field in ("check_in", "check_out"):
+        date_time = getattr(booking, field)
+        if date_time is not None and week_offset:
+            setattr(booking, field, timezone.localtime(date_time) + week_offset)
+    booking.week = week
+    booking.status = Booking.Status.PENDING
+    booking.reviewed_by = None
+    booking.reviewed_at = None
+    booking.contract_signed = False
+    booking.save(update_fields=["week", "status", "reviewed_by", "reviewed_at", "contract_signed", "check_in", "check_out"])
+    if units != previous_units:
+        booking.units.all().delete()
+        BookingUnit.objects.bulk_create([BookingUnit(booking=booking, code=code) for code in units])
+    booking_audit(
+        "popup_resubmitted", booking, user,
+        from_week=previous_week.isoformat(), from_units=sorted(previous_units),
+        to_week=week.pk.isoformat(), to_units=sorted(units),
+    )
+
+
+@transaction.atomic
+def confirm(booking, user, expected_slot=None):
+    week = BusinessCalendarWeek.objects.select_for_update().get(pk=booking.week_id)
+    booking.refresh_from_db()
+    if booking.week_id != week.pk or (expected_slot and expected_slot != booking.slot_key):
+        raise SlotUnavailable("This booking moved. Review its new slot before confirming.")
+    if booking.status == Booking.Status.CONFIRMED:
+        return
+    if booking.status != Booking.Status.PENDING:
+        raise SlotUnavailable("Only a TBC request can be confirmed.")
+    units = booking.units.values("code")
+    overlaps = Booking.objects.filter(week_id=booking.week_id, units__code__in=units).exclude(pk=booking.pk)
+    if overlaps.filter(status=Booking.Status.CONFIRMED).exists():
+        raise SlotUnavailable("A requested unit is already booked this week.")
+    reviewed_at = timezone.now()
+    booking.status = Booking.Status.CONFIRMED
+    booking.reviewed_by = user
+    booking.reviewed_at = reviewed_at
+    booking.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+    waitlisted = list(overlaps.filter(status=Booking.Status.PENDING).values_list("pk", flat=True).distinct())
+    Booking.objects.filter(pk__in=waitlisted).update(
+        status=Booking.Status.WAITLIST, reviewed_by=user, reviewed_at=reviewed_at
+    )
+    booking_audit("popup_confirmed", booking, user, waitlisted=waitlisted)
+
+
+@transaction.atomic
+def set_signed(booking, user, signed):
+    BusinessCalendarWeek.objects.select_for_update().get(pk=booking.week_id)
+    booking.refresh_from_db()
+    if booking.status != Booking.Status.CONFIRMED:
+        raise SlotUnavailable("Only a confirmed request can have a signed contract.")
+    if booking.contract_signed != signed:
+        booking.contract_signed = signed
+        booking.save(update_fields=["contract_signed"])
+        booking_audit("popup_contract_updated", booking, user, signed=signed)

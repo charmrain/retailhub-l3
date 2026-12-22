@@ -1,0 +1,25 @@
+{% load i18n %}{% comment %}
+The Offer Period being shown (two weeks, apps/stores/weeks.py), named as in Cassandra's v11 design ("Week 45-46
+(11/2-11/15)"), with the previous / next period. Links keep the page's other filters (config/context_processors.py).
+Clicking it opens a calendar to pick any period (static/js/retailhub.js); without the script, a date box goes to the
+period that contains the date.
+{% endcomment %}
+<div class="tools">
+  {% if not week_nav.is_this_week %}<a class="this-week" href="{{ week_nav.this }}">{% translate "This period" %}</a>{% endif %}
+  <div class="week-switch">
+    <a href="{{ week_nav.prev }}" title="{% translate 'Previous period' %}" aria-label="{% translate 'Previous period' %}">←</a>
+    <details class="week-pick" data-week-pick>
+      <summary class="current" title="{% translate 'Pick another period' %}">{{ week_nav.label }}</summary>
+      <div class="week-panel">
+        <div data-week-calendar data-week="{{ week_nav.week|date:'Y-m-d' }}" data-this-week="{{ week_nav.this_week|date:'Y-m-d' }}" data-period-weeks="{{ week_nav.period_weeks }}" data-anchor="{{ week_nav.anchor|date:'Y-m-d' }}"></div>
+        <form method="get" class="week-jump">
+          {% for name, value in week_nav.keep %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+          <label for="week-jump-date">{% translate "Go to the period of a date" %}</label>
+          <input id="week-jump-date" type="date" name="week" value="{{ week_nav.week|date:'Y-m-d' }}" required>
+          <button type="submit" class="secondary sm">{% translate "Go" %}</button>
+        </form>
+      </div>
+    </details>
+    <a href="{{ week_nav.next }}" title="{% translate 'Next period' %}" aria-label="{% translate 'Next period' %}">→</a>
+  </div>
+</div>

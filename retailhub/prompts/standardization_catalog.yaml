@@ -1,0 +1,105 @@
+# Display metadata only. Keys identify the source clause or canonical JSON, not its position.
+review:
+- CN08
+- CN10
+- ST03
+- EN04
+- GL16
+- GL17
+- GL23
+notes:
+  CN10: 若品类是真实限定，删除会扩大范围。原规范 §7，待核对。
+  CN08: 不能把门店未写的优惠事实当成已确认。
+  EN03: 2件9折与2件折上9折分别是 GET 和 GET EXTRA。
+  GL16: C017 · 正价系列直译修正。已知别名才自动替换。
+  GL01: 反例：全场和正价不适用。精选货品尚需单独确认。
+  ST04: 反例：鞋履和服饰各有档位时，不共享范围。
+  GL17: 原规范 §7：打卡不一定要求入会，登记为待核实。
+  CN14: C075 · Wilson 已有范围，不是新增范围。
+  CN15: C077 · 不把型号、日期或折扣扩成系列年份。
+history:
+- date: '2026-12-11'
+  sha: 44a589d35e615a8b6ca087fa60d13e853b264ebb73d73d7c4c8553186d44642f
+  reason: 主线 C075 / C077 · Wilson 精选款用语与 Croquis 系列年份。明确限定范围，中英补齐四位年份。
+  rules: CN14 CN15 EN08 GL01 EX17
+- date: '2026-11-17'
+  sha: 51496564cdbc9fc32a209ccb32e8a7a731d317e7689e72b3e660284e0b8aa05d
+  reason: C017 · W47–W48 批注：补充正价系列、指定款、秋冬款及 EOY，疑似缺位金额只提示不补数。
+  rules: GL01 GL16 GL24 GL25 EN08 EN09
+index:
+  ST:9201786d7eb371b3: {id: ST01, name: 双语逐项对应}
+  ST:cd84e3d2b688c4ef: {id: ST02, name: 项内标点与千分位}
+  ST:998630f0495b6e8a: {id: ST03, name: 适用范围何时单列}
+  ST:5341990c35def31d: {id: ST04, name: 共享限定条件}
+  ST:52db045bf55b29dd: {id: ST05, name: 任选总述}
+  ST:64af41bd189faa8c: {id: ST06, name: 一句多项}
+  CN:f420190185ab9f96: {id: CN01, name: 中文数字}
+  CN:db31ee35dafea807: {id: CN02, name: 折数小数}
+  CN:e743d8cc4fb2a7b5: {id: CN03, name: 千分位}
+  CN:6449743b4ddc8b2d: {id: CN04, name: 计量单位}
+  CN:77e8898057608f16: {id: CN05, name: 简写展开}
+  CN:6508df35dd2e7596: {id: CN06, name: 词序统一}
+  CN:08d389da1099f24d: {id: CN07, name: 错别字}
+  CN:7d8923bbdba83d9b: {id: CN08, name: 补充适用范围}
+  CN:0f4cae8a4086afe5: {id: CN09, name: 补充主语}
+  CN:a31281eb350a6835: {id: CN10, name: 品类精简}
+  CN:4115519fe68852c0: {id: CN11, name: 内部备注}
+  CN:b2ade15d97bf7738: {id: CN12, name: 任选其一}
+  CN:083decd3b882848a: {id: CN13, name: 精简不删条件}
+  EN:dc8017f7e7d6402f: {id: EN01, name: 英文大写}
+  EN:5285d6bbcd8e0d7f: {id: EN02, name: 固定译法}
+  EN:7ec1f66f6e5966d3: {id: EN03, name: 百分比换算}
+  EN:00155b36ebfdc015: {id: EN04, name: GET的使用}
+  EN:71e01ca43d3b3e69: {id: EN05, name: 范围与限定条件}
+  EN:d271473014de8a8e: {id: EN06, name: 金额及序数}
+  EN:f2829d6596188ed4: {id: EN07, name: 分项顺序}
+  EN:41cb69be0d905b37: {id: EN08, name: 同义词口径}
+  EN:d7b6bc62bee45afa: {id: EN09, name: 疑似缺位金额}
+  EN:e83992a9b0d56491: {id: EN10, name: 词表外表达}
+  EN:8bced3ac6478c1e7: {id: EN11, name: 数字一致性}
+  GL:7529926e23d1b4fd: {id: GL01}
+  GL:dfc1ad81690bfe51: {id: GL02}
+  GL:4e8ddfed0670fe9a: {id: GL03}
+  GL:9e001fa6c0a145ef: {id: GL04}
+  GL:feedb0527cbbdc2f: {id: GL05}
+  GL:00a303dd9b1a1712: {id: GL06}
+  GL:ba8f33b4e450b81c: {id: GL07}
+  GL:bfc1c5f7ec0fca77: {id: GL08}
+  GL:2f77100b994b6446: {id: GL09}
+  GL:4e5bf935679f3abb: {id: GL10}
+  GL:a17c98c0630e5c9d: {id: GL11}
+  GL:9078fe0501dd54b9: {id: GL12}
+  GL:352d3717dc32f7f7: {id: GL13}
+  GL:29093f229161b824: {id: GL14}
+  GL:2f3c441c6f0defc9: {id: GL15}
+  GL:800c9d9b4f709248: {id: GL16}
+  GL:bff49e94ba342f98: {id: GL17}
+  GL:e86d9a34c2fe283c: {id: GL18}
+  GL:dc1e0db8d075b721: {id: GL19}
+  GL:ae0ba5d76d55d925: {id: GL20}
+  GL:09746c8545ee19ea: {id: GL21}
+  GL:ebe969f5304a3dab: {id: GL22}
+  GL:65a7f5ac6f91526d: {id: GL23}
+  GL:fb6913d5ddc2c967: {id: GL24}
+  GL:24ed8cb13db41a9f: {id: GL25}
+  EX:441a2976daac8a8f: {id: EX01}
+  EX:0f3f47ac5446659e: {id: EX02}
+  EX:e85dc82fb6ab50c8: {id: EX03}
+  EX:2121755997e8beb6: {id: EX04}
+  EX:e3e50055e528f065: {id: EX05}
+  EX:6e0c0eacbdaa3e8b: {id: EX06}
+  EX:8e8df9c1a9b74fe4: {id: EX07}
+  EX:a9e22c48ace760a5: {id: EX08}
+  EX:f9280c50a8737288: {id: EX09}
+  EX:55c7be74611d14da: {id: EX10}
+  EX:581715293b93946c: {id: EX11}
+  EX:5e8532f960000f93: {id: EX12}
+  EX:6e88fd76a6178137: {id: EX13}
+  EX:62bfc0c4932eaf3c: {id: EX14}
+  EX:73aec309a9dc0ce3: {id: EX15}
+  EX:324d9661714ffe1e: {id: EX16}
+  CN:6799cf902ac169f3: {id: CN14, name: 精选款用语}
+  CN:b9b6e2a4b7e34d89: {id: CN15, name: 系列年份}
+  EN:43315ee61de00946: {id: EN08, name: 同义词口径}
+  GL:1f14b63b7cc6f5b0: {id: GL01}
+  EX:b13620177671fb8e: {id: EX17}

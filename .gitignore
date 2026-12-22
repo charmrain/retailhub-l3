@@ -1,0 +1,68 @@
+# Secrets
+.env
+mysql.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Django runtime output
+retailhub/staticfiles/
+retailhub/media/
+retailhub/audit_exports/
+
+# Local data drops (store master CSVs etc.): company data, keep out of the repo
+retailhub/data/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Office lock files
+~$*
+
+# Local offline bundle and temporary build snapshot
+/outputs/retailhub-offline-*/
+/.tmp/offline-release-*/
+
+# Handoff: local overrides and private files
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.sql.gz
+*.sqlite3
+*.tar
+*.tar.gz
+
+.tmp/
+.worktrees/
+Historical Data/
+downloads/
+
+# Handoff archives and historic notes. Keep bootstrap scripts and the active POP handbook.
+/handoff/*
+!/handoff/init_dev.py
+!/handoff/seed_demo.py
+/docs/*
+!/docs/POP_Layout_Handbook.md
+/L3-INTEGRATION.md
+/Retail_Hub_*.md
+/Retail_Hub_Offer_Module_Demo.html
+/SHA256SUMS.txt
+/店铺Offer对外查询接口文档*.md
+/文档索引.md
+/说明.md
+
+# Local databases, transfer archives, and additional private config formats.
+*.sql
+*.dump
+*.zip
+*.bak
+mysql.env.*
+!mysql.env.example

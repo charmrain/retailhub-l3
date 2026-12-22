@@ -1,0 +1,34 @@
+{% extends 'admin/ai/standardization/base.html' %}
+{% block body %}
+{% if not snapshot %}<p class="warn">本进程无法读取规则源文件，请核对部署包与服务日志。仍可查看历史调用。</p>
+{% else %}
+<div class="panel">
+<div class="bar"><h2>本进程 · {{ snapshot.version }}</h2><small>规则包 {{ package|slice:':12'|default:'未核实' }} · {{ snapshot.system|length }} 字符</small></div>
+<p>{{ reason|default:'此指令的变更依据尚未登记。' }}</p>
+{% if logs %}<p class="sub">最近当前 Offer 调用：{% if latest %}<a href="{% url 'admin:copy_prompt' %}?call_id={{ latest.pk }}">#{{ latest.pk }} · {{ latest.created_at|date:'Y-m-d H:i' }} · {{ latest.model }} · {{ latest.prompt_version }} · {{ latest.get_status_display }}</a>
+{% if latest.prompt_version != snapshot.version %}<a class="warn" href="{% url 'admin:copy_compare' %}?left={{ latest.pk }}">与本进程版本不同，查看差异</a>{% endif %}{% else %}暂无记录{% endif %}（不含草稿、历史及评测）</p>{% endif %}
+<details><summary>执行范围与标签</summary><p>标签：{{ snapshot.tags|join:'、' }}。中英文逐项对应；实际换行、字号及位置由生成器决定。执行中不等于业务已确认。</p><small>System SHA-256：{{ snapshot.digest }}<br>规则包：{{ package|default:'未核实' }}</small></details></div>
+{% if unmapped %}<p class="warn">{{ unmapped }} 条未映射，以下保留实际原文。请核对说明索引。</p>{% endif %}
+{% if not single %}
+<div class="filters">{% for code,label,count in groups %}<a class="btn {% if tab == code %}on{% endif %}" href="?tab={{ code }}">{{ label }} · {{ count }}</a>{% endfor %}</div>
+<form method="get" class="filters"><input type="search" name="q" value="{{ q }}" placeholder="跨分类搜索中文、英文或规则编号" aria-label="搜索规则">
+<select name="tab" aria-label="规则分类"><option value="all">全部分类</option>{% for code,label,count in groups %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
+<select name="executor" aria-label="执行方式"><option value="">全部执行方式</option>{% for item in executors %}<option {% if request.GET.executor == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
+<select name="state" aria-label="规则状态"><option value="">所有状态</option><option {% if request.GET.state == '待复核' %}selected{% endif %}>待复核</option><option {% if request.GET.state == '执行中' %}selected{% endif %}>执行中</option></select>
+<button>搜索</button><a href="{% url 'admin:copy_rules' %}">重置</a></form>
+{% endif %}
+{% for row in page %}<article>
+<div class="bar"><h3>{% if row.code %}<a href="{% url 'admin:copy_rule' row.code %}">{{ row.code }}</a>{% else %}未映射{% endif %}　{{ row.title }}</h3><span><span class="pill">{{ row.executor }}</span> {% if row.state == '待复核' %}<small class="warn">待复核</small>{% endif %}</span></div>
+<div class="lines">{{ row.body }}</div>
+{% if row.aliases %}<p class="sub">已知错误别名：{{ row.aliases }}。仅在对应中文概念及完整英文词组同时出现时纠正。</p>{% endif %}
+{% if row.group == 'EX' %}<p><b>{{ row.cn|default:'无优惠' }}</b><br>{{ row.en }}</p>{% if row.notes %}<small>{{ row.notes }}</small>{% endif %}{% endif %}
+{% if row.note %}<p class="sub">{{ row.note }}</p>{% endif %}
+</article>{% empty %}<div class="empty">未明确收录此表达，或没有符合筛选条件的规则。</div>{% endfor %}
+{% endif %}
+{% if single %}
+<h3>规则的变更依据</h3>
+{% for change in changes %}<p>{{ change.date }} · {{ change.reason }}</p>{% empty %}<p class="sub">此条目的变更原因尚未登记。</p>{% endfor %}
+{% for item in related %}<p><a href="{% url 'admin:copy_suggestion' item.pk %}">{{ item.get_decision_display }} · {{ item.topic|truncatechars:90 }}</a></p>{% endfor %}
+<a href="{% url 'admin:copy_suggestions' %}?q={{ single }}">查看关联建议</a>　<a href="{% url 'admin:copy_versions' %}?rule={{ single }}">查看规则变更</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% load i18n %}
+<div class="period">
+  <span class="label" id="offer-period-label">{% translate "Offer Period" %}</span>
+  <div class="week-switch actual-period-switch">
+    {% if previous_period_url %}<a href="{{ previous_period_url }}" title="{% translate 'Previous period' %}" aria-label="{% translate 'Previous period' %}">←</a>{% else %}<span class="period-arrow disabled" aria-hidden="true">←</span>{% endif %}
+    <details class="week-pick" data-offer-picker="current" data-period-picker data-pop-single="{{ pop_single|yesno:'true,false' }}">
+      <summary class="current" data-period-display aria-labelledby="offer-period-label">{% if pop_single and selection.custom %}{% translate "Choose a period" %}{% else %}{{ selection.date_label }}{% endif %}</summary>
+      {% include "includes/offer_picker_panel.html" with picker_kind="current" lookup=period_lookup %}
+    </details>
+    {% if next_period_url %}<a href="{{ next_period_url }}" title="{% translate 'Next period' %}" aria-label="{% translate 'Next period' %}">→</a>{% else %}<span class="period-arrow disabled" aria-hidden="true">→</span>{% endif %}
+  </div>
+</div>
+{{ period_picker_data|json_script:"period-picker-data" }}

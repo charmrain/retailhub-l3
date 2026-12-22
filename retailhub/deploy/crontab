@@ -1,0 +1,22 @@
+# Retail Hub scheduled jobs (system design 10), run by supercronic in the scheduler service
+# (compose.prod.yaml). Times are Asia/Shanghai. supercronic never starts a job while its previous
+# run is still going, so a slow AI run can't pile up. Output: docker compose logs scheduler
+
+# Brand Service source and business Offer upsert every 15 minutes
+*/15 * * * * python manage.py sync_offers --trigger scheduled
+
+# Business Offer AI (including upstream review drafts) + YoY, a separate job. A long AI run on a busy
+# Monday never holds up the next sync.
+5,20,35,50 * * * * python manage.py process_offers
+
+# v1.1 supports updateTime only: repeat the shared increment, not a full-period reconciliation
+30 2 * * * python manage.py reconcile_offers --trigger scheduled
+
+# Store master from the DWH (read-only account); without DWH_HOST, from the export in the inbox (STORE_CSV_PATH)
+0 3 * * * python manage.py sync_stores
+
+# Yesterday's audit log, as a gzipped JSON Lines file in the backup folder
+0 1 * * * python manage.py export_audit_log
+
+# Audit records past the 12-month retention, on the 1st of each month
+30 4 1 * * python manage.py purge_audit_log

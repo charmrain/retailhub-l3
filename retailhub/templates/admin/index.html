@@ -1,0 +1,26 @@
+{% extends "admin/index.html" %}
+{% load unfold %}
+{# Admin home: what is waiting for an admin now (config.admin_ui.dashboard), above Unfold's app list. #}
+
+{% block content %}
+{% if rh_cards %}
+<style>
+  .rh-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .rh-card-value { font-size: 26px; font-weight: 700; line-height: 1.2; color: var(--color-base-900); font-variant-numeric: tabular-nums; }
+  .rh-card-value.warn { color: #d97706; }
+  .rh-card-title { font-size: 13px; color: var(--color-base-500); margin-bottom: 6px; }
+  .rh-card-note { font-size: 12px; color: var(--color-base-500); margin-top: 6px; }
+</style>
+<div class="rh-cards">
+  {% for card in rh_cards %}
+    {% component "unfold/components/card.html" with href=card.url size="md" %}
+      <div class="rh-card-title">{{ card.title }}</div>
+      <div class="rh-card-value{% if card.warn %} warn{% endif %}">{{ card.value }}</div>
+      <div class="rh-card-note">{{ card.note }}</div>
+    {% endcomponent %}
+  {% endfor %}
+</div>
+{% endif %}
+{# The sidebar already lists every page, so the default app list is left out; recent actions stay. #}
+{% include "unfold/helpers/history.html" %}
+{% endblock %}

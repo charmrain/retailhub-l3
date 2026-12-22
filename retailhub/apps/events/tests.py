@@ -1,0 +1,314 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
+from io import BytesIO
+from threading import Barrier
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.db import connection, connections
+from django.test import TransactionTestCase
+from django.urls import reverse
+from django.utils import timezone
+from openpyxl import Workbook
+
+from apps.accounts.models import VillageAccess
+from apps.audit.models import AuditLog
+from apps.stores.models import BusinessCalendarWeek, Store
+
+from .forms import BookingForm, MERCHANDISE_MAX_BYTES
+from .models import Booking, POPUP_VILLAGE
+from .services import SlotUnavailable, confirm, submit
+
+
+def create_scenario(django_user_model):
+    today = timezone.localdate()
+    monday = today - timedelta(days=today.weekday())
+    year, number, _ = monday.isocalendar()
+    week = BusinessCalendarWeek.objects.create(monday=monday, week_year=year, week_number=number)
+    booker = django_user_model.objects.create_user(username="test_booker", password="test-password-123")
+    approver = django_user_model.objects.create_user(username="test_approver", password="test-password-123")
+    for user in (booker, approver):
+        VillageAccess.objects.create(user=user, villages=[POPUP_VILLAGE])
+        user.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="events", codename__in=["view_booking", "add_booking"]
+        ))
+    approver.user_permissions.add(Permission.objects.get(content_type__app_label="events", codename="approve_booking"))
+    for number, name in enumerate(("Demo Pine", "Demo Lake", "Demo Fern")):
+        Store.objects.create(
+            lease_id=f"test-{number}", village_id=POPUP_VILLAGE, lease_type="Retail", contract_type="Retail",
+            brand_name=name, brand_key=name.upper(), open_date=date(2024, 1, 1), synced_at=timezone.now(),
+        )
+    return booker, approver, week
+
+
+@pytest.fixture
+def scenario(django_user_model):
+    return create_scenario(django_user_model)
+
+
+@pytest.mark.django_db
+def test_booking_and_combined_approval_through_pages(client, scenario):
+    booker, approver, week = scenario
+    calendar = reverse("events:calendar")
+    assert client.get(calendar).status_code == 302
+    assert client.login(username=booker.username, password="test-password-123")
+    home = client.get(reverse("home"))
+    assert home.context["show_maintain"] is True
+    home_html = home.content.decode()
+    assert home_html.count('class="module-card"') == 7
+    assert home_html.index('class="nav-maintain"') < home_html.index('class="avatar"')
+    assert 'title="test_booker">TE</summary>' in home_html
+    landing = client.get(reverse("maintain"))
+    assert landing.status_code == 200
+    assert landing.content.count(b'class="mg-tag">Coming soon') == 7
+    assert b"Brand Contacts" in landing.content
+    url = reverse("events:request", args=[week.pk.isoformat(), "M5.1"])
+
+    form_page = client.get(url)
+    assert form_page.status_code == 200
+    assert b'class="sc-table g-popup"' in form_page.content
+    assert b'<dialog class="booking-dialog"' in form_page.content
+    assert b'>Request a Pop-up booking</h2>' in form_page.content
+    assert b'<option value="Demo Pine">' in form_page.content
+    invalid = client.post(url, {"brand": "Outside Brand", "lease_id": "x" * 33, "units": "M5.1"})
+    assert "lease_id" in invalid.context["form"].errors
+    assert b'<dialog class="booking-dialog"' in invalid.content
+    assert b'value="Outside Brand"' in invalid.content
+    assert Booking.objects.count() == 0
+    assert client.post(url, {"brand": "Outside Brand", "lease_id": "0007-A", "units": "M5.1"}).status_code == 302
+    assert client.post(url, {"brand": "Demo Fern", "units": "M1.2"}).status_code == 302
+    outside = Booking.objects.get(brand="Outside Brand")
+    assert outside.lease_id == "0007-A"
+    assert b"0007-A" in client.get(reverse("events:detail", args=[outside.pk])).content
+    assert client.post(reverse("events:approve", args=[outside.pk])).status_code == 403
+
+    client.logout()
+    assert client.login(username=approver.username, password="test-password-123")
+    assert client.post(url, {"brand": "Demo Lake", "units": "M5.1+M5.2"}).status_code == 302
+    lake = Booking.objects.get(brand="Demo Lake")
+    approval = reverse("events:approve", args=[lake.pk])
+    review = client.get(reverse("events:detail", args=[lake.pk]))
+    assert b'class="sc-table g-popup"' in review.content
+    assert b'<dialog class="booking-dialog"' in review.content
+    assert b'Confirm booking' in review.content
+    assert client.get(approval).status_code == 405
+    assert client.post(approval).status_code == 302
+    lake.refresh_from_db()
+    outside.refresh_from_db()
+    assert lake.status == Booking.Status.CONFIRMED
+    assert set(lake.units.values_list("code", flat=True)) == {"M5.1", "M5.2"}
+    assert outside.status == Booking.Status.WAITLIST
+    assert Booking.objects.get(brand="Demo Fern").status == Booking.Status.PENDING
+    assert AuditLog.objects.filter(event_type="popup_confirmed").get().detail == {"waitlisted": [outside.pk]}
+    assert client.post(approval).status_code == 302
+    assert AuditLog.objects.filter(event_type="popup_confirmed").count() == 1
+    response = client.post(url, {"brand": "Demo Fern", "units": "M5.2"})
+    assert "already booked" in response.context["form"].errors["units"][0]
+
+    contract = reverse("events:contract", args=[lake.pk])
+    assert client.post(contract, {"signed": "1"}).status_code == 302
+    lake.refresh_from_db()
+    assert lake.contract_signed
+    assert client.get(reverse("events:detail", args=[lake.pk])).status_code == 200
+    page = client.get(calendar)
+    assert page.status_code == 200
+    assert page.context["waitlist"].get().pk == outside.pk
+    assert b"Contract signed" in page.content
+    assert b'colspan="2"' in page.content
+    assert page.content.count(f'href="{reverse("events:detail", args=[lake.pk])}"'.encode()) == 1
+    assert b'aria-current="true">Pop-up approver' in page.content
+
+    VillageAccess.objects.filter(user=approver).update(villages=["SHV"])
+    assert client.get(calendar).status_code == 403
+
+
+def add_week(week, offset):
+    monday = week.pk + timedelta(weeks=offset)
+    year, number, _ = monday.isocalendar()
+    return BusinessCalendarWeek.objects.create(monday=monday, week_year=year, week_number=number)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("as_approver", [False, True])
+def test_waitlist_resubmission_through_calendar(client, scenario, as_approver):
+    booker, approver, week = scenario
+    destination = add_week(week, 1)
+    past = add_week(week, -1)
+    check_in = timezone.now()
+    proposal = submit(week, booker, "M5.1", {
+        "brand": "Outside Brand", "lease_id": "0007-A", "check_in": check_in,
+    })
+    confirm(submit(week, approver, "M5.1", {"brand": "Winner"}), approver)
+    competing = submit(destination, booker, "M1.2", {"brand": "Pending competitor"})
+    confirm(submit(destination, approver, "M5.2", {"brand": "Confirmed occupant"}), approver)
+
+    actor = approver if as_approver else booker
+    client.force_login(actor)
+    route = reverse("events:resubmit", args=[proposal.pk])
+    calendar = reverse("events:calendar")
+    assert f'data-resubmit-url="{route}"'.encode() in client.get(calendar).content
+    assert client.get(route).status_code == 405
+    locked = client.post(route, {"week": destination.pk.isoformat(), "unit": "M5.2"}, follow=True)
+    assert b"already booked" in locked.content
+    expired = client.post(route, {"week": past.pk.isoformat(), "unit": "M1.2"}, follow=True)
+    assert b"Choose a current or future calendar slot" in expired.content
+    proposal.refresh_from_db()
+    assert proposal.status == Booking.Status.WAITLIST
+    assert proposal.week_id == week.pk
+
+    target = {"week": destination.pk.isoformat(), "unit": "M1.2"}
+    moved = client.post(route, target, follow=True)
+    assert b"Outside Brand was resubmitted for approval" in moved.content
+    assert f'data-resubmit-url="{route}"'.encode() not in moved.content
+    proposal.refresh_from_db()
+    competing.refresh_from_db()
+    assert proposal.week_id == destination.pk
+    assert proposal.unit_label == "M1.2"
+    assert proposal.status == competing.status == Booking.Status.PENDING
+    assert proposal.lease_id == "0007-A"
+    assert proposal.requested_by == booker
+    assert proposal.reviewed_by is None and proposal.reviewed_at is None
+    assert proposal.check_in == check_in + timedelta(weeks=1)
+    replay = client.post(route, target, follow=True)
+    assert b"no longer on the waitlist" in replay.content
+    audit = AuditLog.objects.get(event_type="popup_resubmitted")
+    assert audit.detail == {
+        "from_week": week.pk.isoformat(), "from_units": ["M5.1"],
+        "to_week": destination.pk.isoformat(), "to_units": ["M1.2"],
+    }
+
+    client.force_login(approver)
+    approval = reverse("events:approve", args=[proposal.pk])
+    stale = client.post(approval, {"slot": f"{week.pk} M5.1"}, follow=True)
+    assert b"Review its new slot before confirming" in stale.content
+    proposal.refresh_from_db()
+    assert proposal.status == Booking.Status.PENDING
+    assert client.post(approval, {"slot": proposal.slot_key}).status_code == 302
+    competing.refresh_from_db()
+    assert competing.status == Booking.Status.WAITLIST
+
+
+@pytest.mark.django_db
+def test_combined_waitlist_resubmission_requires_both_units(client, scenario):
+    booker, approver, week = scenario
+    partially_occupied = add_week(week, 1)
+    destination = add_week(week, 2)
+    proposal = submit(week, booker, "M5.1+M5.2", {"brand": "Combined proposal"})
+    confirm(submit(week, approver, "M5.2", {"brand": "Winner"}), approver)
+    confirm(submit(partially_occupied, approver, "M5.2", {"brand": "Confirmed occupant"}), approver)
+    client.force_login(booker)
+    route = reverse("events:resubmit", args=[proposal.pk])
+    incompatible = client.post(route, {"week": destination.pk.isoformat(), "unit": "M1.2"}, follow=True)
+    assert b"needs both M5.1 and M5.2" in incompatible.content
+    occupied = client.post(route, {"week": partially_occupied.pk.isoformat(), "unit": "M5.1"}, follow=True)
+    assert b"already booked" in occupied.content
+    assert client.post(route, {"week": destination.pk.isoformat(), "unit": "M5.2"}).status_code == 302
+    proposal.refresh_from_db()
+    assert proposal.week_id == destination.pk
+    assert proposal.unit_label == "M5.1 + M5.2"
+    assert proposal.status == Booking.Status.PENDING
+
+
+@pytest.mark.django_db
+def test_merchandise_upload_is_attached_to_booking(client, scenario, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    booker, approver, week = scenario
+    client.force_login(booker)
+    route = reverse("events:request", args=[week.pk.isoformat(), "M5.1"])
+    page = client.get(route)
+    assert b'enctype="multipart/form-data"' in page.content
+    assert b"<legend>Other information</legend>" in page.content
+
+    workbook = Workbook()
+    workbook.active.append(["SKU", "Quantity"])
+    workbook.active.append(["ITEM-01", 10])
+    stream = BytesIO()
+    workbook.save(stream)
+    contents = stream.getvalue()
+    fields = {"brand": "Merchandise Test", "units": "M5.1", "vinyl": "on", "furniture": "on"}
+    wrong_type = client.post(route, {
+        **fields, "merchandise_file": SimpleUploadedFile("stock.csv", b"sku,quantity"),
+    })
+    assert "Excel file in .xlsx or .xls format" in wrong_type.context["form"].errors["merchandise_file"][0]
+    renamed = client.post(route, {**fields, "merchandise_file": SimpleUploadedFile("stock.xlsx", b"not a workbook")})
+    assert "valid Excel workbook" in renamed.context["form"].errors["merchandise_file"][0]
+    at_limit = SimpleUploadedFile("stock.xlsx", contents)
+    at_limit.size = MERCHANDISE_MAX_BYTES
+    form = BookingForm(fields, {"merchandise_file": at_limit})
+    assert "smaller than 50 MB" in form.errors["merchandise_file"][0]
+    assert not Booking.objects.exists()
+
+    upload = SimpleUploadedFile("Stock June.xlsx", contents)
+    assert client.post(route, {**fields, "merchandise_file": upload}).status_code == 302
+    booking = Booking.objects.get()
+    assert booking.merchandise_filename == "Stock June.xlsx"
+    assert booking.vinyl and booking.furniture and not booking.part_time_support
+    with booking.merchandise_file.open("rb") as saved_file:
+        assert saved_file.read() == contents
+
+    download = reverse("events:merchandise", args=[booking.pk])
+    client.force_login(approver)
+    detail = client.get(reverse("events:detail", args=[booking.pk]))
+    assert b"Stock June.xlsx" in detail.content
+    file_response = client.get(download)
+    assert file_response["Content-Disposition"] == 'attachment; filename="Stock June.xlsx"'
+    assert b"".join(file_response.streaming_content) == contents
+    assert AuditLog.objects.get(event_type="popup_merchandise_downloaded").username == approver.username
+    VillageAccess.objects.filter(user=approver).update(villages=["SHV"])
+    assert client.get(download).status_code == 403
+    client.logout()
+    assert client.get(download).status_code == 302
+
+
+@pytest.mark.django_db
+def test_failed_booking_submission_removes_saved_attachment(scenario, settings, tmp_path, monkeypatch):
+    settings.MEDIA_ROOT = tmp_path
+    booker, _, week = scenario
+
+    def fail_audit(*args, **kwargs):
+        raise RuntimeError("Audit unavailable")
+
+    monkeypatch.setattr("apps.events.services.booking_audit", fail_audit)
+    with pytest.raises(RuntimeError, match="Audit unavailable"):
+        submit(
+            week, booker, "M5.1", {"brand": "Merchandise Test"},
+            merchandise_file=SimpleUploadedFile("stock.xlsx", b"already validated"),
+        )
+    assert not Booking.objects.exists()
+    assert not list(tmp_path.rglob("*.xlsx"))
+
+
+class ConcurrentApprovalTest(TransactionTestCase):
+    def _fixture_teardown(self):
+        # Django's MySQL flush uses TRUNCATE when resetting sequences. This clears the
+        # test schema without DELETE against the existing append-only audit trigger.
+        call_command("flush", verbosity=0, interactive=False, reset_sequences=True)
+
+    def test_concurrent_combined_and_single_approvals_cannot_overlap(self):
+        if connection.vendor != "mysql":
+            self.skipTest("The concurrency check requires MySQL row locking.")
+        booker, approver, week = create_scenario(get_user_model())
+        combined = submit(week, booker, "M5.1+M5.2", {"brand": "Demo Lake"})
+        single = submit(week, booker, "M5.2", {"brand": "Demo Pine"})
+        barrier = Barrier(2, timeout=10)
+
+        def approve_at_the_same_time(pk):
+            try:
+                booking = Booking.objects.get(pk=pk)
+                barrier.wait()
+                confirm(booking, approver)
+                return True
+            except SlotUnavailable:
+                return False
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(approve_at_the_same_time, [combined.pk, single.pk]))
+        assert sorted(outcomes) == [False, True]
+        assert Booking.objects.filter(status=Booking.Status.CONFIRMED).count() == 1
+        assert Booking.objects.filter(status=Booking.Status.WAITLIST).count() == 1
+        assert AuditLog.objects.filter(event_type="popup_confirmed").count() == 1

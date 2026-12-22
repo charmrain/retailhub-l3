@@ -1,0 +1,116 @@
+{% load unfold tz %}
+<style>
+  .rh-sync-console { display: grid; gap: 14px; margin-bottom: 20px; }
+  .rh-sync-console .rh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 10px; }
+  .rh-sync-console .rh-metric { border: 1px solid var(--color-base-400); border-radius: .5rem; padding: 10px 12px; }
+  .rh-sync-console .rh-metric dt { font-size: .8rem; }
+  .rh-sync-console .rh-metric dd { margin: 4px 0 0; font-weight: 600; }
+  .rh-sync-console .rh-note { margin: 8px 0; font-size: .85rem; }
+  .rh-sync-console .rh-metric .rh-note { font-weight: 400; }
+  .rh-sync-console .rh-alert { padding: 8px 12px; border-inline-start: 3px solid var(--color-amber-500, #b97713); margin: 10px 0; }
+  .rh-sync-console .rh-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  .rh-sync-console .rh-date { display: block; margin: 12px 0 4px; font-size: .9rem; }
+  .rh-sync-console .rh-date input { display: block; border: 1px solid var(--color-base-400); padding: 6px 8px; border-radius: .35rem; margin-top: 4px; }
+  .rh-sync-console [aria-disabled="true"] { opacity: .65; cursor: wait; }
+</style>
+<div class="rh-sync-console">
+  {% timezone "Asia/Shanghai" %}
+  {% component "unfold/components/card.html" with title="Brand Service 全链路运行" description="定时计划：每 15 分钟（上海时间 :00、:15、:30、:45）。手动与系统任务共用水位，增量回读 5 分钟。" %}
+    {% if latest_pipeline_steps %}
+      <p class="rh-note"><a class="underline" href="{% url 'admin:offers_syncrun_change' latest_pipeline.pk %}">最近一次手动全链路 · #{{ latest_pipeline.pk }} · 查看详情</a></p>
+      {% include "admin/offers/syncrun/pipeline_steps.html" with steps=latest_pipeline_steps only %}
+    {% else %}
+      <ol class="rh-grid mb-4" aria-label="全链路步骤">
+        <li class="rh-metric">1. Brand Service 同步</li>
+        <li class="rh-metric">2. 更新业务 Offer / Master</li>
+        <li class="rh-metric">3. AI 文案处理</li>
+      </ol>
+    {% endif %}
+    <dl class="rh-grid">
+      <div class="rh-metric">
+        <dt>当前成功水位 · 上海时间</dt>
+        <dd>{% if source_watermark %}{{ source_watermark|date:"Y-m-d H:i:s" }}{% else %}尚无水位{% endif %}</dd>
+        {% if source_initial_since %}<dd class="rh-note">已保存初始化起点 {{ source_initial_since|date:"Y-m-d H:i:s" }}</dd>{% endif %}
+        {% if next_query_from %}<dd class="rh-note">下次预计查询起点 {{ next_query_from|date:"Y-m-d H:i:s" }}</dd>{% endif %}
+      </div>
+      <div class="rh-metric">
+        <dt>最近一次运行</dt>
+        {% if latest_source_run %}
+          <dd><a class="underline" href="{% url 'admin:offers_syncrun_change' latest_source_run.pk %}">{{ latest_source_run.get_status_display }} · #{{ latest_source_run.pk }}</a></dd>
+          <dd class="rh-note">{{ latest_source_run.get_trigger_display }} · {{ latest_source_run.started_at|date:"m-d H:i:s" }}{% if latest_source_run.triggered_by %} · {{ latest_source_run.triggered_by.get_username }}{% endif %}</dd>
+          {% if latest_source_run.finished_at %}<dd class="rh-note">拉取 {{ latest_source_run.fetched }} · 新增 {{ latest_source_run.inserted }} · 更新 {{ latest_source_run.updated }} · 未变化 {{ latest_source_run.unchanged }}</dd>{% endif %}
+        {% else %}<dd>暂无 Brand Service 同步记录</dd>{% endif %}
+      </div>
+      <div class="rh-metric">
+        <dt>最近成功运行</dt>
+        {% if latest_source_success %}
+          <dd><a class="underline" href="{% url 'admin:offers_syncrun_change' latest_source_success.pk %}">{{ latest_source_success.finished_at|default:latest_source_success.started_at|date:"Y-m-d H:i:s" }}</a></dd>
+        {% else %}<dd>尚未成功</dd>{% endif %}
+      </div>
+      <div class="rh-metric">
+        <dt>最近一条系统自动记录</dt>
+        {% if latest_scheduled_run %}
+          <dd><a class="underline" href="{% url 'admin:offers_syncrun_change' latest_scheduled_run.pk %}">{{ latest_scheduled_run.get_status_display }} · {{ latest_scheduled_run.started_at|date:"m-d H:i:s" }}</a></dd>
+        {% else %}<dd>尚无系统自动记录</dd>{% endif %}
+        <dd class="rh-note">仅反映历史运行，不代表调度服务当前在线。</dd>
+      </div>
+    </dl>
+    {% if missing_config %}
+      <p class="rh-alert" role="status">当前 web 进程尚未加载完整的 Brand Service 配置：{{ missing_config|join:"、" }}。请核对服务使用的环境文件并刷新容器环境。</p>
+    {% else %}
+      <p class="rh-note">Web 已加载接口地址和签名配置；实际连通性以运行结果为准。</p>
+    {% endif %}
+    <p class="rh-note">点击一次即拉取增量、写入源表与业务 Offer，再处理本轮涉及且待处理的 AI 文案。不是只读预览。已有人工定稿时，AI 只生成待复核草稿，不覆盖当前 Master Offer。</p>
+    {% if can_run %}
+      <form method="post" action="{% url 'admin:offers_syncrun_run' 'sync' %}" data-sync-run>
+        {% csrf_token %}
+        {% if not source_initial_since and not source_watermark %}
+          <label class="rh-date" for="rh-initial-since">首次同步起点（上海时间）
+            <input id="rh-initial-since" type="datetime-local" name="initial_since" step="1"{% if not source_configured_start %} required{% endif %}>
+          </label>
+          {% if source_configured_start %}
+            <p class="rh-note">留空使用环境配置的起点：{{ source_configured_start|date:"Y-m-d H:i:s" }}。</p>
+          {% elif source_invalid_start %}
+            <p class="rh-note">环境中的首次起点格式无效，请在这里明确填写。系统不会默认全量查询。</p>
+          {% else %}<p class="rh-note">未配置首次起点，请明确填写；系统不会默认全量查询。</p>{% endif %}
+        {% endif %}
+        <div class="rh-actions">
+          {% component "unfold/components/button.html" with submit=1 icon="play_arrow" %}手动运行全链路{% endcomponent %}
+          <span hidden role="status" data-sync-progress>正在提交，随后打开本次运行详情。</span>
+        </div>
+      </form>
+    {% else %}<p class="rh-note">当前账号可查看记录，没有手动运行权限。</p>{% endif %}
+    <nav class="rh-actions" aria-label="运行记录快捷筛选">
+      <a class="underline" href="{% url 'admin:offers_syncrun_changelist' %}">全部记录</a>
+      <a class="underline" href="?source__exact=shop_offer&amp;trigger__exact=manual">管理员手动</a>
+      <a class="underline" href="?source__exact=shop_offer&amp;trigger__exact=scheduled">系统自动</a>
+      <a class="underline" href="?source__exact=shop_offer&amp;status__exact=failed">失败记录</a>
+      {% if can_view_source_offers %}<a class="underline" href="{% url 'admin:offers_shopoffer_changelist' %}">查看源 Offer</a>{% endif %}
+    </nav>
+  {% endcomponent %}
+  {% endtimezone %}
+
+</div>
+<script>
+  (function () {
+    const forms = document.querySelectorAll('.rh-sync-console form[data-sync-run]');
+    let submitting = false;
+    for (const form of forms) {
+      form.addEventListener('submit', function (event) {
+        if (submitting) { event.preventDefault(); return; }
+        submitting = true;
+        form.querySelector('[data-sync-progress]').hidden = false;
+        for (const action of forms) {
+          for (const button of action.querySelectorAll('button[type="submit"]')) button.setAttribute('aria-disabled', 'true');
+        }
+      });
+    }
+    window.addEventListener('pageshow', function () {
+      submitting = false;
+      for (const form of forms) {
+        form.querySelector('[data-sync-progress]').hidden = true;
+        for (const button of form.querySelectorAll('button[type="submit"]')) button.removeAttribute('aria-disabled');
+      }
+    });
+  })();
+</script>

@@ -1,0 +1,20 @@
+Django>=5.2,<5.3
+# Admin theme. 0.x changes between minor versions, so pin exactly and upgrade on purpose.
+django-unfold==0.110.0
+mysqlclient>=2.2.1,<3
+# Read-only DWH (SQL Server). The wheels bundle FreeTDS, so no ODBC driver or Microsoft apt repo is needed.
+pymssql>=2.3,<3
+gunicorn>=23,<24
+whitenoise>=6.7,<7
+httpx>=0.27,<1
+pydantic>=2.7,<3
+PyYAML>=6,<7
+openpyxl>=3.1,<4
+python-pptx>=1.0,<2
+Pillow>=10.4,<13
+# SVG brand logos from Retail, drawn to PNG (apps/pop/logo_import.py). 2.7+ blocks external files and entities by default.
+CairoSVG>=2.7.1,<3
+tzdata
+
+# NTLM 389 sealing is provided by this LDAP client version; its own crypto dependency is sufficient.
+ldap3==2.10.2rc3

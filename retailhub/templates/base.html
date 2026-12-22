@@ -1,0 +1,78 @@
+{% load assets i18n %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{% if LANGUAGE_CODE == 'zh-hans' %}zh-CN{% else %}en{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Retail Hub{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% asset 'favicon.png' %}">
+  <link rel="stylesheet" href="{% asset 'css/retailhub.css' %}">
+  <link rel="stylesheet" href="{% asset 'css/wordmark.css' %}">
+  {% if releases %}<link rel="stylesheet" href="{% asset 'css/release-notes.css' %}">{% endif %}
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% if messages %}
+  <ul class="toasts" role="status">
+    {% for message in messages %}<li class="{{ message.tags }}"><span>{{ message }}</span><button type="button" aria-label="{% translate 'Close' %}">×</button></li>{% endfor %}
+  </ul>
+{% endif %}
+<header class="topbar">
+  <a class="brand" href="{% url 'home' %}"><span class="brand-wordmark">Retail Hub</span> <small>{% block workspace_label %}{% translate "OFFERS" %}{% endblock %}</small></a>
+  {% if review_environment %}<span class="review-env-badge" title="{% translate 'Local acceptance environment: synthetic data and offline AI. Not a production comparison verdict.' %}">{% translate "Demo data" %}</span>{% endif %}
+  <div class="spacer"></div>
+  <form class="language" method="post" action="{% url 'set_language' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% for code, name in languages %}
+      <button type="submit" name="language" value="{{ code }}"{% if code == LANGUAGE_CODE %} class="current" aria-current="true"{% endif %}>{% if code == "en" %}EN{% else %}{{ name }}{% endif %}</button>
+    {% endfor %}
+  </form>
+  {% if user.is_authenticated %}
+  {% if user.is_staff %}<a class="link" href="{% url 'admin:index' %}">{% translate "Admin" %}</a>{% endif %}
+  <details class="usermenu">
+    <summary><span class="avatar">{{ user.get_username|slice:":1" }}</span><span class="who">{{ user.get_full_name|default:user.get_username }}</span></summary>
+    <div class="menu">
+      <div class="head">
+        <b>{{ user.get_full_name|default:user.get_username }}</b>
+        <span>{% for group in user.groups.all %}{{ group.name }}{% if not forloop.last %} · {% endif %}{% empty %}{% translate "No role yet" %}{% endfor %}</span>
+        <span>{{ my_villages }}</span>
+      </div>
+      <a class="btn" href="{% url 'accounts:access_request' %}">{% translate "Request access" %}</a>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">{% translate "Sign out" %}</button>
+      </form>
+    </div>
+  </details>
+  {% if releases %}{% include "includes/release_notes.html" %}{% endif %}
+  {% endif %}
+</header>
+{% if user.is_authenticated %}
+{% if nav %}
+<nav class="nav" aria-label="{% translate 'Pages' %}">
+  {% for entry in nav %}<a href="{{ entry.url }}"{% if entry.active %} class="active" aria-current="page"{% endif %}>{{ entry.name }}</a>{% endfor %}
+</nav>
+{% endif %}
+<main class="page">
+
+  {% if sub_nav %}
+  <nav class="subnav" aria-label="{% translate 'POP Generator pages' %}">
+    {% for entry in sub_nav %}<a href="{{ entry.url }}"{% if entry.active %} class="active" aria-current="page"{% endif %}>{{ entry.name }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% if no_village %}<div class="callout warn" style="margin-bottom: 16px;">{% translate "Your account has no village yet, so no offers can be shown. Ask the Retail Hub administrator to give you a village (SHV, SZV or all) in the admin." %}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+{% else %}
+<main class="auth">
+  <div class="inner">{% block auth_content %}{% endblock %}</div>
+</main>
+{% endif %}
+<script src="{% url 'javascript-catalog' %}"></script>
+<script src="{% asset 'js/retailhub.js' %}" defer></script>
+<script src="{% asset 'js/period-picker.js' %}" defer></script>
+{% if releases %}<script src="{% asset 'js/release-notes.js' %}" defer></script>{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% extends 'admin/ai/standardization/base.html' %}
+{% block body %}
+<div class="bar"><h2>{% if feedback %}人工编辑反馈{% else %}处理历史{% endif %} · {{ page.paginator.count }}</h2><small>仅展示接入后留存的记录。未记录不等于未处理。</small></div>
+<form method="get" class="filters">
+{% if feedback %}<input type="hidden" name="tab" value="feedback">{% endif %}
+<input name="q" type="search" placeholder="品牌、Lease ID 或源 ID" value="{{ request.GET.q }}">
+<input name="offer" size="9" placeholder="Offer ID" value="{{ request.GET.offer }}">
+<input name="period" size="8" placeholder="期次 ID" value="{{ request.GET.period }}">
+<input name="source_version" size="8" placeholder="源版本" value="{{ request.GET.source_version }}">
+<input name="prompt_version" size="22" placeholder="Prompt 版本" value="{{ request.GET.prompt_version }}">
+<select name="origin" aria-label="用途"><option value="">全部用途</option>{% for code,label in origins.items %}<option value="{{ code }}" {% if request.GET.origin == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<select name="outcome" aria-label="结果"><option value="">全部结果</option>{% for code,label in outcomes.items %}<option value="{{ code }}" {% if request.GET.outcome == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<select name="lang" aria-label="修改语言"><option value="">修改语言</option><option value="cn" {% if request.GET.lang == 'cn' %}selected{% endif %}>中文</option><option value="en" {% if request.GET.lang == 'en' %}selected{% endif %}>英文</option></select>
+<select name="category" aria-label="人工分类"><option value="">全部修改原因</option>{% for code,label in categories.items %}<option value="{{ code }}" {% if request.GET.category == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<label><input type="checkbox" name="eligible" value="1" {% if request.GET.eligible %}checked{% endif %}> 仅可归纳</label><button>查询</button><a href="?{% if feedback %}tab=feedback{% endif %}">重置</a></form>
+{% if feedback and manage %}<form method="post" action="{% url 'admin:copy_propose' %}">{% csrf_token %}
+<div class="panel"><h3>从所选修改归纳经验</h3><small>选择同类修改，提交后由运维按需执行。仅使用仍有效的证据，不发送人工备注。</small><div class="filters"><input name="rule" placeholder="关联规则（选填）" size="16"><input type="search" name="topic" required placeholder="要归纳的问题"><button>登记候选</button><input type="hidden" name="selection" value="feedback"></div></div>{% endif %}
+{% for item in page %}<article class="bar"><div><h3><a href="{% url 'admin:copy_event' item.event_id %}">{{ item.brand|default:'未登记品牌' }} · {{ item.label }}</a>　<small>{{ item.source_label }} {{ item.reason }}</small></h3>
+<small>{{ item.created_at|date:'Y-m-d H:i:s' }} · {{ item.prompt_version|default:'版本未核实' }} {% if item.source_version %} · 源 {{ item.source_id }} v{{ item.source_version }} · {{ item.lease_id }}{% endif %}</small></div><div>{% if item.selectable and feedback and manage %}<label><input type="checkbox" name="evidence" value="{{ item.event_id }}"> 选择</label>　{% endif %}{% if item.selectable %}<span class="pill">可归纳</span>　{% endif %}{% if item.offer_id %}<a href="?offer={{ item.offer_id }}">Offer #{{ item.offer_id }} 全部记录</a>　{% endif %}<a href="{% url 'admin:copy_event' item.event_id %}">查看详情 →</a></div></article>
+{% empty %}<p class="empty">暂无匹配记录。旧稿没有可核实的修订链时不推算历史。</p>{% endfor %}
+{% if feedback and manage %}</form>{% endif %}{% endblock %}

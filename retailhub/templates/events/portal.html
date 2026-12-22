@@ -1,0 +1,53 @@
+{% load assets i18n %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Retail Hub · Suzhou Village{% endblock %}</title>
+  <link rel="icon" href="{% asset 'favicon.png' %}">
+  <link rel="stylesheet" href="{% asset 'css/events-portal.css' %}">
+  <script src="{% asset 'js/events-portal.js' %}" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand-lockup" href="{% url 'home' %}" aria-label="Retail Hub home">
+    <span><span class="brand-name">RETAIL HUB</span><span class="brand-loc">Suzhou Village</span></span>
+  </a>
+  <nav class="mainnav" id="mainnav" aria-label="Primary navigation">
+    <a href="{% url 'home' %}"{% if section == "home" %} class="active" aria-current="page"{% endif %}>Home</a>
+    {% for key, name, description, tags in workspaces %}
+      {% if key == "peak" and campaign_url %}
+        <a href="{{ campaign_url }}">{{ name }}</a>
+      {% else %}
+        <button type="button" data-unavailable="{{ name }}{% if key == 'peak' %} access is required.{% else %} is coming soon.{% endif %}">{{ name }}</button>
+      {% endif %}
+    {% endfor %}
+  </nav>
+  {% if show_maintain %}
+    <a class="nav-maintain{% if section == 'maintain' %} active{% endif %}" href="{% url 'maintain' %}"
+      {% if request.resolver_match.url_name == "maintain" %}aria-current="page"{% endif %}>
+      {% include "events/icon.html" with icon="edit" only %}Maintain
+    </a>
+  {% else %}
+    <button class="nav-maintain" type="button" data-unavailable="Calendar access is required.">
+      {% include "events/icon.html" with icon="edit" only %}Maintain
+    </button>
+  {% endif %}
+  <details class="userbox">
+    <summary class="avatar" aria-label="Signed in as {{ portal_name }}" title="{{ portal_name }}">{{ initials }}</summary>
+    <div class="account-menu">
+      <b>{{ portal_name }}</b>
+      <a href="{% url 'accounts:access_request' %}">{% translate "Request access" %}</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Sign out" %}</button></form>
+    </div>
+  </details>
+  <button class="mobile-menu" type="button" aria-label="Toggle primary navigation" aria-controls="mainnav" aria-expanded="false">☰</button>
+</header>
+<main class="shell{% block shell_class %}{% endblock %}">
+  {% block content %}{% endblock %}
+</main>
+<div class="toastbox" role="status">
+  {% if not booking %}{% for message in messages %}<div class="toast">{{ message }}</div>{% endfor %}{% endif %}
+</div>
+</body>
+</html>

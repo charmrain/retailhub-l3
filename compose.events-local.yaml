@@ -1,0 +1,45 @@
+name: retailhub-l3-integration
+
+services:
+  mysql:
+    image: mysql:8.0.30
+    pull_policy: never
+    environment:
+      MYSQL_ROOT_PASSWORD: ${EVENTS_MYSQL_PASSWORD:?Set EVENTS_MYSQL_PASSWORD}
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: ${EVENTS_MYSQL_DATABASE:-retailhub_events_local}
+    command: ["--log-bin-trust-function-creators=1"]
+    volumes:
+      - events_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --protocol=tcp -h127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  web:
+    image: ${EVENTS_WEB_IMAGE:-retailhub-offline-web:latest}
+    pull_policy: never
+    working_dir: /workspace
+    entrypoint: ["python", "manage.py"]
+    command: ["runserver", "0.0.0.0:8000", "--noreload"]
+    environment:
+      DJANGO_SECRET_KEY: ${EVENTS_DJANGO_SECRET_KEY:?Set EVENTS_DJANGO_SECRET_KEY}
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: "127.0.0.1,localhost,testserver"
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: ${EVENTS_MYSQL_DATABASE:-retailhub_events_local}
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${EVENTS_MYSQL_PASSWORD:?Set EVENTS_MYSQL_PASSWORD}
+      LDAP_ENABLED: "false"
+      AI_PROVIDER: stub
+    volumes:
+      - ./retailhub:/workspace
+    ports:
+      - "127.0.0.1:18081:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  events_mysql:

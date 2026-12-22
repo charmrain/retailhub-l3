@@ -1,0 +1,92 @@
+from pathlib import Path
+from zipfile import BadZipFile, ZipFile
+
+from django import forms
+
+from apps.stores.models import Store
+
+from .models import Booking, POPUP_VILLAGE, Unit
+
+
+CHOICES = [
+    ("M5.1", "M5.1"), ("M5.2", "M5.2"), ("M1.2", "M1.2"), ("M5.1+M5.2", "M5.1 + M5.2"),
+]
+MERCHANDISE_MAX_BYTES = 50_000_000
+MERCHANDISE_EXTENSIONS = (".xlsx", ".xls")
+
+
+class WaitlistMoveForm(forms.Form):
+    week = forms.DateField(input_formats=["%Y-%m-%d"])
+    unit = forms.ChoiceField(choices=Unit.choices)
+
+
+class BookingForm(forms.ModelForm):
+    units = forms.ChoiceField(choices=CHOICES, label="Units")
+    average_discount = forms.IntegerField(required=False, min_value=0, max_value=100, label="Average discount (%)")
+
+    class Meta:
+        model = Booking
+        fields = [
+            "brand", "lease_id", "units", "sales_target", "footfall_target", "stock", "stock_value",
+            "discount_range", "average_discount", "check_in", "check_out",
+            "merchandise_file", "vinyl", "part_time_support", "furniture", "notes",
+        ]
+        labels = {
+            "brand": "Brand name",
+            "lease_id": "Lease ID (optional)",
+            "sales_target": "Sales target (RMB)", "footfall_target": "Footfall target",
+            "stock": "Total stock (pcs)", "stock_value": "Stock value after discount (RMB)",
+            "merchandise_file": "Merchandise list (optional)",
+            "vinyl": "Vinyl needed", "part_time_support": "Support PT needed",
+            "furniture": "Furniture moving needed",
+        }
+        widgets = {
+            "brand": forms.TextInput(attrs={
+                "list": "popup-brand-suggestions", "placeholder": "Type a brand name", "autofocus": True,
+            }),
+            "check_in": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "check_out": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "merchandise_file": forms.FileInput(attrs={
+                "accept": ",".join(MERCHANDISE_EXTENSIONS),
+                "data-max-bytes": MERCHANDISE_MAX_BYTES,
+                "aria-describedby": "merchandise-upload-help",
+            }),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.brand_suggestions = Store.objects.listed().filter(village_id=POPUP_VILLAGE).exclude(brand_name="").order_by(
+            "brand_name"
+        ).values_list("brand_name", flat=True).distinct()
+
+    def clean_merchandise_file(self):
+        upload = self.cleaned_data["merchandise_file"]
+        if not upload:
+            return upload
+        if upload.size >= MERCHANDISE_MAX_BYTES:
+            raise forms.ValidationError("The Excel file must be smaller than 50 MB.")
+        extension = Path(upload.name).suffix.lower()
+        if extension not in MERCHANDISE_EXTENSIONS:
+            raise forms.ValidationError("Choose an Excel file in .xlsx or .xls format.")
+
+        try:
+            if extension == ".xlsx":
+                # Inspect the archive directory without opening sheet contents or extracting files.
+                with ZipFile(upload) as archive:
+                    valid = {"[Content_Types].xml", "xl/workbook.xml"}.issubset(archive.namelist())
+            else:
+                valid = upload.read(8) == bytes.fromhex("D0 CF 11 E0 A1 B1 1A E1")
+        except (BadZipFile, UnicodeError):
+            valid = False
+        finally:
+            upload.seek(0)
+        if not valid:
+            raise forms.ValidationError("This file does not appear to be a valid Excel workbook.")
+        return upload
+
+    def clean(self):
+        data = super().clean()
+        if data.get("check_in") and data.get("check_out") and data["check_out"] <= data["check_in"]:
+            self.add_error("check_out", "Check-out must be after check-in.")
+        return data

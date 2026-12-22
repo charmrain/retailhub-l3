@@ -1,0 +1,8 @@
+{% extends 'admin/ai/standardization/base.html' %}
+{% block body %}
+<h2>{{ name }} · {{ version|default:'未记录版本' }}</h2>
+<p>{{ reason|default:'此摘要暂无已登记的指令变更依据。' }}</p>
+{% if mismatch %}<p class="warn">保存的版本与实际 system 摘要不一致。</p>{% endif %}
+{% if system %}<p class="sub">System SHA-256：{{ sha }} · {{ system|length }} 字符</p><article><pre>{{ system }}</pre></article>
+{% else %}<div class="empty">无可核实的 system 正文，不能用其他版本代替。</div>{% endif %}
+{% endblock %}

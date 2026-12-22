@@ -1,0 +1,76 @@
+# POP 固定英文用语。来源：Retail（Cassandra）提供的《POP指令》（docs/POP指令.docx），
+# 以及业务 2026-11-09 对 AI 结果的修改；合并后的规范见 docs/Offer_Standardization_Spec.md。
+# 修改这里即可更新 AI 使用的英文；提示词版本号会随之变化。
+# X、XX 为数字；折扣的 XX% 按"100 − 折 × 10"换算，例如 3折 = 70% OFF。
+terms:
+  - cn: 精选商品/精选产品/精选款/部分商品/部分产品/指定商品/指定产品/指定款/部分款
+    en: SELECTED ITEMS
+    en_aliases: [SPECIFIED STYLES, SPECIFIED ITEMS, DESIGNATED STYLES, DESIGNATED ITEMS]
+  - cn: 全场商品
+    en: ALL ITEMS
+  - cn: 一口价
+    en: FIXED-PRICED ITEMS
+  - cn: xx折起
+    en: UP TO XX% OFF
+  - cn: x件x折
+    en: BUY X GET XX% OFF
+  - cn: x件折上x折
+    en: BUY X GET EXTRA XX% OFF
+  - cn: 满xx元减xx元
+    en: SPEND XX RMB AND SAVE XX RMB
+  - cn: 满xx元送xx一件
+    en: SPEND XX RMB AND RECEIVE A FREE XX
+  - cn: 入会即享xx折
+    en: MEMBERS GET XX% OFF
+  - cn: 限量
+    en: LIMITED QUANTITY
+  - cn: 任意消费
+    en: WITH ANY PURCHASE
+  - cn: 以下折扣任选其一
+    en: CHOOSE ONE OF THE FOLLOWING OFFERS
+  - cn: 店内特买
+    en: SPECIAL OFFER ITEMS
+  - cn: 限量xx件
+    en: LIMITED TO XX PIECES
+  - cn: 秋冬新品
+    en: AUTUMN AND WINTER NEW COLLECTION
+  # 业务 2026-11-09 修改，原为 REGULAR-PRICED ITEMS
+  - cn: 正价商品/正价产品/正价系列/正价款/正价货品
+    en: CURRENT SEASON BESTSELLERS
+    en_aliases:
+      - REGULAR-PRICED ITEMS
+      - REGULAR-PRICED PRODUCTS
+      - REGULAR-PRICED SERIES
+      - REGULAR-PRICED STYLES
+      - REGULAR-PRICED COLLECTION
+      - REGULAR-PRICE ITEMS
+      - FULL-PRICE ITEMS
+      - FULL-PRICE PRODUCTS
+      - FULL-PRICE SERIES
+      - FULL-PRICED ITEMS
+      - FULL-PRICED PRODUCTS
+      - FULL-PRICED SERIES
+  # 按业务原文保留。review 建议改为 CHECK IN AT THE STORE FOR A FREE GIFT，待业务决定。
+  - cn: 到店打卡免费送
+    en: REGISTRATE MEMBER AND GET FREE GIFT
+  - cn: 精选计价类黄金
+    en: SELECTED GOLD ITEMS
+  - cn: 每克立减xx元
+    en: SAVE xx RMB PER GRAM
+  - cn: 套组
+    en: SETS
+  # 以下三条为业务 2026-11-09 新增
+  - cn: 组合优惠
+    en: SPECIAL OFFER SETS
+  - cn: xx元得x件
+    en: SPEND XX RMB AND GET X ITEMS
+  # 业务原文为 SPEND XX RMB AND JOIN MEMBER，语法不完整，按规范第 7 节第 2 项的默认写法，待业务确认
+  - cn: xx元入会
+    en: SPEND XX RMB AND JOIN AS A MEMBER
+  # 2026-11-17：W47-W48用户批注；秋冬新品仍保留原来的 NEW COLLECTION。
+  - cn: 秋冬款/秋冬系列/秋冬
+    en: AUTUMN AND WINTER COLLECTION
+    en_aliases: [AUTUMN AND WINTER ITEMS, AUTUMN AND WINTER STYLES]
+  - cn: 年终庆
+    en: EOY
+    en_aliases: [YEAR-END CELEBRATION, YEAR END CELEBRATION]

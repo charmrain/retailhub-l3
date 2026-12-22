@@ -1,0 +1,24 @@
+.env
+mysql.env
+**/__pycache__
+**/*.pyc
+.pytest_cache
+media
+staticfiles
+# Local business inputs, backups and test evidence are mounted at runtime, not image source.
+data
+
+# Handoff: local overrides and private files
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.sql.gz
+*.sqlite3
+*.tar
+*.tar.gz
+
+audit_exports
+.venv
+.git

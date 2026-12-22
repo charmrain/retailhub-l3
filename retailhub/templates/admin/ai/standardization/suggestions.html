@@ -1,0 +1,8 @@
+{% extends 'admin/ai/standardization/base.html' %}
+{% block body %}
+<div class="bar"><h2>规则优化建议</h2><a href="{% url 'admin:copy_events' %}?tab=feedback&amp;eligible=1">从编辑记录归纳 →</a></div>
+{% if manage %}<details class="panel"><summary>没有文字修改？直接登记规则缺口</summary><form method="post" action="{% url 'admin:copy_propose' %}">{% csrf_token %}
+<p>可记录已有译法仍被提示、业务决定等，不伪造人工编辑。</p><input name="rule" maxlength="64" placeholder="规则编号（选填）"><p><textarea name="topic" rows="3" required placeholder="问题、来源、适用范围和反例"></textarea></p><button>登记建议</button></form></details>{% endif %}
+<form class="filters"><input type="search" name="q" value="{{ request.GET.q }}" placeholder="检索规则编号或问题"><select name="decision"><option value="">全部决定</option>{% for code,label in decisions %}<option value="{{ code }}" {% if request.GET.decision == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>查询</button></form>
+{% for item in page %}<article><div class="bar"><a href="{% url 'admin:copy_suggestion' item.pk %}">#{{ item.pk }} · {{ item.rule }} {{ item.topic|truncatechars:100 }}</a><span class="pill">{{ item.get_decision_display }}</span></div><small>{{ item.created_at|date:'Y-m-d H:i' }} · {{ item.get_analysis_display }} · {% if item.support.total %}当前有效支持 {{ item.support.valid }} / {{ item.support.total }}{% if item.support.valid < item.support.total %} · 含失效证据{% endif %}{% else %}独立业务登记{% endif %}</small></article>{% empty %}<p class="empty">尚无符合条件的建议。</p>{% endfor %}
+{% endblock %}

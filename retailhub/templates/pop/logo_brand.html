@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ brand.name }} · {% translate "Brand Logo" %} · Retail Hub{% endblock %}
+
+{% block head %}
+<style>
+  .logo-page { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .logo-page { grid-template-columns: minmax(0, 1fr); } }
+  .logo-page .stack { display: grid; gap: 16px; }
+  .variants { display: grid; grid-template-columns: minmax(0, 360px); gap: 12px; }
+  .variant { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); background: var(--surface); }
+  .variant .picture { display: flex; align-items: center; justify-content: center; height: 120px; padding: 12px; background: #fff; border: 1px solid var(--line); }
+  .variant .picture img { max-height: 80px; max-width: 100%; object-fit: contain; }
+  .variant .places { font-weight: 600; }
+  .variant dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: 13px; }
+  .variant dt { color: var(--muted); }
+  .variant dd { margin: 0; }
+  .variant form { margin: 0; }
+  .empty-logo { color: var(--muted); font-size: 13px; }
+  .logo-page form.panel-form { display: grid; gap: 14px; }
+  .logo-page .help { font-size: 12px; color: var(--muted); margin: 0; }
+  .logo-page .errors { margin: 0; padding: 0; list-style: none; color: #991b1b; font-size: 13px; }
+  .logo-page .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .logo-page select { height: 36px; }
+  .head-links { font-size: 13px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="head-links"><a href="{{ back }}">← {% translate "Brand Logo" %}</a></p>
+    <h1>{{ brand.name }}</h1>
+    <p class="lead">{% if brand.has_popup %}{% blocktranslate trimmed with stores=stores_text %}This logo prints on the POPs of {{ stores }} (pop-ups included).{% endblocktranslate %}{% else %}{% blocktranslate trimmed with stores=stores_text %}This logo prints on the POPs of {{ stores }}.{% endblocktranslate %}{% endif %}</p>
+  </div>
+</div>
+
+{% if not brand.has_logo %}
+  <div class="callout bad" style="margin-bottom: 16px;">{% translate "This brand has no logo yet: its stores' POP pages are marked “No logo”." %}{% if can_change %} {% translate "Upload one on the right." %}{% endif %}</div>
+{% endif %}
+
+<div class="logo-page">
+  <div class="stack">
+    <div class="panel">
+      <h2>{% translate "Current logo" %}</h2>
+      {% if brand.has_logo %}
+      <div class="variants">
+        <div class="variant">
+          <div class="picture">{% if brand.logo.digest %}<img src="{% url 'logos:picture' brand.logo.digest %}" alt="{{ brand.name }} Logo">{% else %}<span class="empty-logo">{% translate "Picture on its way" %}</span>{% endif %}</div>
+          <dl>
+            <dt>{% translate "Print resolution" %}</dt><dd>{% if brand.dpi %}{% blocktranslate trimmed with dpi=brand.dpi %}about {{ dpi }} dpi{% endblocktranslate %}{% if brand.low_res %} <span class="badge warn">{% translate "Low: it may print blurred" %}</span>{% endif %}{% else %}—{% endif %}</dd>
+            <dt>{% translate "Source" %}</dt><dd>{% if brand.logo.manual %}{% translate "Uploaded" %}{% else %}{% translate "Old brand data (DWH): a sharper one is better" %}{% endif %}</dd>
+            <dt>{% translate "Updated" %}</dt><dd>{{ brand.logo.updated_at|date:"Y-m-d H:i"|default:"—" }}</dd>
+          </dl>
+          {% if brand.logo.suspect %}<div class="callout warn">{% translate "In one colour it is nearly a solid block: please check. A logo on a transparent or white background may be needed." %}</div>{% endif %}
+        </div>
+      </div>
+      {% else %}
+      <p class="empty-logo">{% translate "No logo yet." %}</p>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h2>{% translate "Stores" %}</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>{% translate "Store" %}</th><th>{% translate "Village" %}</th><th>{% translate "Unit" %}</th></tr></thead>
+          <tbody>
+          {% for store in stores %}
+            <tr><td>{{ store.name }}{% if store.popup %} <span class="badge">Pop-up</span>{% endif %}</td><td>{{ store.village }}</td><td>{{ store.unit|default:"—" }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    {% if can_change %}
+    <div class="panel">
+      <h2>{% if brand.has_logo %}{% translate "Change the logo" %}{% else %}{% translate "Upload a logo" %}{% endif %}</h2>
+      <form method="post" enctype="multipart/form-data" class="panel-form">
+        {% csrf_token %}
+        <input type="hidden" name="b" value="{{ brand.key }}">
+        {% for name, value in query %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <input type="hidden" name="action" value="upload">
+        {% with field=upload_form.file %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          <label class="dropzone">{{ field }}<span>{% translate "＋ Upload file" %}</span></label>
+          <p class="file-name" data-file-name>{% translate "No file selected" %}</p>
+          {% if field.errors %}<ul class="errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          <p class="help">{{ field.help_text }}</p>
+        </div>
+        {% endwith %}
+        {% with field=upload_form.display_scale %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<ul class="errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        {% endwith %}
+        <p class="help">{% blocktranslate trimmed with stores=stores_text %}The new logo is used for {{ stores }}. POPs already made don't change until they are generated again.{% endblocktranslate %}</p>
+        <div class="actions"><button type="submit">{% translate "Upload for every store" %}</button></div>
+      </form>
+    </div>
+
+    {% if brand.has_logo %}
+    <div class="panel">
+      <h2>{% translate "Display size" %}</h2>
+      <form method="post" class="panel-form">
+        {% csrf_token %}
+        <input type="hidden" name="b" value="{{ brand.key }}">
+        {% for name, value in query %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <input type="hidden" name="action" value="scale">
+        <div class="field">
+          <label for="{{ scale_form.display_scale.id_for_label }}">{{ scale_form.display_scale.label }}</label>
+          {{ scale_form.display_scale }}
+          {% if scale_form.display_scale.errors %}<ul class="errors">{% for error in scale_form.display_scale.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <p class="help">{% translate "This sets the brand's starting size across templates. Each page adapts to the available space. To resize just one poster, use Edit POP in the preview." %}</p>
+        <div class="actions"><button type="submit" class="secondary">{% translate "Save" %}</button></div>
+      </form>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <div class="panel">
+      <h2>{% translate "Logos that print well" %}</h2>
+      {% include "pop/_logo_tips.html" %}
+    </div>
+  </div>
+</div>
+{% endblock %}

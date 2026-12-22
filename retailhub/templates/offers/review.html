@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% load i18n l10n %}
+
+{% block title %}{% translate "Offer Overview" %} · Retail Hub{% endblock %}
+
+{% block head %}
+<style>
+  .review-wrap { max-height: calc(100vh - 140px); }
+  table.review { min-width: 1180px; }
+  table.review td { scroll-margin-top: 140px; }
+  table.review td.brand { min-width: 150px; font-weight: 600; }
+  table.review td.original { min-width: 220px; max-width: 300px; }
+  table.review td.original .text { white-space: pre-wrap; line-height: 1.55; }
+  table.review td.result { min-width: 330px; max-width: 460px; }
+  /* The copy as the POP lays it out: each item's Chinese above its English */
+  .pop-copy { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); background: var(--surface-2); text-align: center; }
+  .pop-copy .cn { display: block; font-size: 14px; font-weight: 600; line-height: 1.4; }
+  .pop-copy .en { display: block; margin-top: 2px; font-size: 11px; line-height: 1.45; letter-spacing: .03em; color: var(--fg-2); text-transform: uppercase; }
+  .pop-copy.whole { border: 1px dashed var(--warn); background: var(--warn-soft); }
+  .pop-copy .none { color: var(--faint); }
+  .sheet-preview .pop-copy { width: 100%; max-width: 420px; min-height: 180px; align-content: center; background: var(--surface); }
+  .sheet-preview .pop-copy .cn { font-size: 18px; }
+  .sheet-preview .pop-copy .en { font-size: 12px; }
+  .layout-warn { margin: 7px 0 0; padding: 8px 10px; background: var(--warn-soft); color: #755020; font-size: 11px; }
+  table.review td.center { text-align: center; }
+  table.review td.status { min-width: 120px; }
+  /* The action column stays in view at the right edge when the table scrolls sideways */
+  table.review .actions { position: sticky; right: 0; white-space: nowrap; background: var(--surface); box-shadow: inset 1px 0 0 var(--line); }
+  table.review th.actions { z-index: 2; }
+  table.review td.actions form { margin: 0; }
+  table.review td.actions button { height: 34px; padding: 0 14px; }
+  table.review tr.flagged td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+  /* The three counts across the page (Cassandra's v11 design) */
+  .stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 560px) { .stats.three { grid-template-columns: minmax(0, 1fr); } }
+  .flags { margin: 7px 0 0; padding: 8px 10px 8px 26px; background: var(--warn-soft); color: #755020; font-size: 11px; }
+  .err { margin-top: 6px; color: var(--bad); font-size: 12px; }
+  .hint { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+  .help { margin: 0; font-size: 12px; color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head compact-page-head">
+  <h1>{% translate "Offer Overview" %}</h1>
+  <div class="tools header-tools">
+    {% include "includes/period_selection.html" %}
+    {% if not history_selected %}{% url 'offers:review_export' as export_url %}{% with export_href=export_url|add:'?'|add:export_query %}{% include "includes/export_icon.html" %}{% endwith %}{% endif %}
+  </div>
+</div>
+
+<form method="get" class="filterbar" data-autosubmit>
+  <input type="hidden" name="week" value="{{ week|date:'Y-m-d' }}">
+  {% if selection.period %}<input type="hidden" name="period" value="{{ selection.period.pk }}">{% elif selection.custom %}<input type="hidden" name="from" value="{{ selection.start|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ selection.end|date:'Y-m-d' }}">{% endif %}
+  {% if status != "all" %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <div class="field grow">
+    <label for="search">{% translate "Brand" %}</label>
+    <input id="search" name="search" type="search" value="{{ search }}" placeholder="{% translate 'Search brand' %}" autocomplete="off" data-search-apply>
+  </div>
+  {% for choice in lists %}{% include "includes/multi_select.html" %}{% endfor %}
+  <noscript><button type="submit" class="secondary">{% translate "Filter" %}</button></noscript>
+  {% if search or scope %}<a class="reset" href="?{% if selection.period %}period={{ selection.period.pk }}{% elif selection.custom %}from={{ selection.start|date:'Y-m-d' }}&amp;to={{ selection.end|date:'Y-m-d' }}{% else %}week={{ week|date:'Y-m-d' }}{% endif %}{% if status != 'all' %}&amp;status={{ status }}{% endif %}">{% translate "Clear filters" %}</a>{% endif %}
+</form>
+
+{% if not history_selected %}
+<nav class="stats three" aria-label="{% translate 'Filter by status' %}">
+  {% for chip in chips %}
+    <a class="stat {{ chip.tone }}{% if chip.active %} active{% endif %}" href="?{{ chip.query }}"{% if chip.active %} aria-current="true"{% endif %}>
+      <span class="value">{{ chip.count }}</span><span class="label">{{ chip.label }}</span>
+    </a>
+  {% endfor %}
+</nav>
+
+<div class="progressline">
+  <span>{% blocktranslate trimmed with filled=summary.filled expected=summary.expected %}{{ filled }} / {{ expected }} submitted{% endblocktranslate %}</span>
+  <div class="progress"><span style="width: {% widthratio summary.filled summary.expected 100 %}%"></span></div>
+  <span>{% blocktranslate trimmed with count=summary.missing_count %}{{ count }} not submitted{% endblocktranslate %}</span>
+</div>
+{% if not_open %}<p class="others">{% blocktranslate trimmed with count=not_open|length names=not_open|join:", " %}Offers from stores not in this period's list (closed, a pop-up contract, not a Retail lease or not in the store master), not shown: {{ count }} ({{ names }}){% endblocktranslate %}</p>{% endif %}
+
+{% endif %}
+
+<div class="table-wrap review-wrap">
+  <table class="data review">
+    <thead>
+      <tr>
+        <th>{% translate "Brand" %}</th><th>{% translate "RM" %}</th><th>{% translate "Original Store Input" %}</th>
+        <th>{% translate "Standardised POP Copy" %}</th><th>{% translate "Include in POP" %}</th><th>{% translate "Status" %}</th>
+        <th class="actions"></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row, next_id in lines %}
+      {% with offer=row.offer %}
+      <tr id="offer-{{ offer.pk }}"{% if row.flagged %} class="flagged"{% endif %}>
+        <td class="brand">{{ row.brand }}<span class="sub">{% if row.store %}{{ row.store.unit_no }} · {{ row.store.village_id }}{% else %}{% blocktranslate trimmed with lease=offer.submission.lease_id %}{{ lease }} is not in the store master{% endblocktranslate %}{% endif %}</span></td>
+        <td class="nowrap">{{ row.rm }}</td>
+        <td class="original">
+          <span class="sub">{{ offer.submission.validity }}</span><div class="text">{{ offer.submission.offer_text|default:_("(No offer this period)") }}</div>
+          {% if offer.notes %}<span class="sub">{% translate "Notes (not on the POP):" %} {{ offer.notes|join:"; " }}</span>{% endif %}
+          {% if offer.last_error %}<div class="err">{% translate "AI processing failed:" %} {{ offer.last_error }}{% if user.is_staff %} {% translate "(it can be processed again in the admin, “Offer 处理结果”)" %}{% endif %}</div>{% endif %}
+        </td>
+        <td class="result">
+          {% include "offers/copy_preview.html" %}
+          {% if offer.upstream_review %}{% include "offers/upstream_review.html" %}{% endif %}
+          {% if row.notices %}<ul class="flags" aria-label="{% translate 'Please check' %}">{% for flag in row.notices %}<li>{{ flag.message }}</li>{% endfor %}</ul>{% endif %}
+        </td>
+        <td class="center">{% if row.reviewable and offer.review_status != "no_offer" %}{{ offer.promote|yesno:_("Yes,No") }}{% else %}—{% endif %}</td>
+        <td class="status">
+          <div class="badges">
+            <span class="badge {% if offer.review_status == 'confirmed' %}ok{% elif offer.review_status == 'ai_failed' %}bad{% endif %}">{{ row.status_label }}</span>
+            {% if row.flagged %}<span class="badge warn">{% translate "Need review" %}</span>{% endif %}
+            {% if offer.submission.status != "active" %}<span class="badge">{% blocktranslate trimmed with status=row.submission_label %}Store: {{ status }}{% endblocktranslate %}</span>{% endif %}
+          </div>
+          {% if offer.reviewed_by %}<span class="sub">{{ offer.reviewed_by.get_username }} {{ offer.reviewed_at|date:"m/d H:i" }}</span>{% endif %}
+        </td>
+        <td class="actions">
+          {% if can_edit and row.reviewable %}
+            <form id="review-{{ offer.pk }}" method="post" action="{% url 'offers:confirm' offer.pk %}" data-row="offer-{{ offer.pk }}">
+              {% csrf_token %}
+              <input type="hidden" name="source_version" value="{{ offer.submission.source_version|unlocalize }}">
+              {% if offer.upstream_review %}<input type="hidden" name="source_review_version" value="{{ offer.upstream_review.version|unlocalize }}">{% endif %}
+              <input type="hidden" name="copy_baseline" value="{{ row.copy_baseline }}">
+              <input type="hidden" name="edit_category"><input type="hidden" name="edit_note">
+              <textarea name="text_cn" hidden>{{ row.text_cn }}</textarea>
+              <textarea name="text_en" hidden>{{ row.text_en }}</textarea>
+              <input type="checkbox" name="promote" hidden{% if offer.promote %} checked{% endif %}>
+              <input type="hidden" name="next" value="{{ back }}#offer-{{ offer.pk }}">
+              <input type="hidden" name="then" value="offer-{{ next_id }}">
+              <button type="button" class="secondary" data-edit-copy="{{ offer.pk }}" data-brand="{{ row.brand }}">{% translate "Edit" %}</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endwith %}
+    {% endfor %}
+    {% for store in missing %}
+      <tr class="quiet">
+        <td class="brand">{{ store.brand_name }}<span class="sub">{{ store.unit_no }} · {{ store.village_id }}</span></td>
+        <td class="nowrap">{{ store.rm_display }}</td>
+        <td>{% translate "Not submitted" %}</td>
+        <td>—</td><td class="center">—</td>
+        <td class="status"><span class="badge">{% translate "Not Submitted" %}</span></td>
+        <td class="actions"></td>
+      </tr>
+    {% endfor %}
+    {% for row in historical_rows %}{% include "offers/imported_offer_row.html" %}{% endfor %}
+    {% if not lines and not missing and not historical_rows %}
+      <tr><td colspan="7" class="empty">{% translate "No offers match these filters this period." %}</td></tr>
+    {% endif %}
+    </tbody>
+  </table>
+</div>
+{% if can_edit and lines %}<p class="hint">{% translate "Nothing needs confirming: the copy shown is what prints. “Edit” opens it with its POP preview; Ctrl + Enter saves and moves on to the next offer. Saving a “Need review” offer, changed or not, marks it reviewed. For TBD, store closed or renovation, save the copy empty: the period has no offer. Copy can be added later." %}</p>{% endif %}
+
+{% if can_edit and lines %}
+<dialog class="side-dialog" id="copy-dialog" aria-labelledby="copy-title">
+  <div class="sheet-body">
+    <div class="sheet-preview">
+      <div>
+        <div class="pop-copy" data-dialog-preview aria-live="polite"></div>
+        <p class="layout-warn" data-dialog-warn hidden></p>
+      </div>
+    </div>
+    <div class="sheet-form">
+      <h2 id="copy-title">{% translate "Edit copy" %}</h2>
+      <div class="unsaved" data-dialog-unsaved hidden>{% translate "Unsaved changes" %}</div>
+      <div class="layout-warn" data-dialog-save-error hidden>
+        <p data-dialog-save-message role="alert"></p>
+        <a data-dialog-latest hidden target="_blank" rel="noopener">{% translate "Open latest Offer in a new tab" %}</a>
+      </div>
+      <p data-dialog-request-failed hidden>{% translate "The save could not be confirmed. Your edits are still here. Open the latest page to check before trying again." %}</p>
+      <p data-dialog-conflict-hint hidden>{% translate "Your unsaved text is still in this window. Copy it before closing or refreshing this tab." %}</p>
+      <div class="field"><label for="copy-brand">{% translate "Brand" %}</label><input type="text" id="copy-brand" data-dialog-brand disabled></div>
+      <div class="field"><label for="copy-cn">{% translate "Chinese (the upper line on the POP; separate items with ，)" %}</label><textarea id="copy-cn" rows="4" data-dialog-cn></textarea></div>
+      <div class="field"><label for="copy-en">{% translate "English (under the Chinese; separate items with “, ”)" %}</label><textarea id="copy-en" rows="4" data-dialog-en></textarea></div>
+      <details data-dialog-feedback>
+        <summary class="hint" style="cursor:pointer">{% translate "Reason for this edit (optional)" %}</summary>
+        <div class="field"><label for="copy-category">{% translate "Reason" %}</label>
+          <select id="copy-category" data-dialog-category><option value="">—</option>{% for key, label in edit_categories.items %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+        </div>
+        <div class="field"><label for="copy-note">{% translate "What changed and why?" %}</label><textarea id="copy-note" rows="2" data-dialog-note></textarea></div>
+      </details>
+      <label class="check"><input type="checkbox" data-dialog-promote> {% translate "Include in POP" %}</label>
+      <p class="help">{% translate "Leave both empty when the store has no offer this period." %}</p>
+      <div class="sheet-actions">
+        <button type="button" data-dialog-save>{% translate "Save" %}</button>
+        <button type="button" class="secondary" data-dialog-cancel>{% translate "Cancel" %}</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

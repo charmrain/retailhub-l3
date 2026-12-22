@@ -1,0 +1,9 @@
+<ol aria-label="全链路步骤" class="grid grid-cols-1 gap-3 lg:grid-cols-3 mb-4">
+  {% for step in steps %}
+    <li data-pipeline-step="{{ step.key }}" class="rounded-default border border-base-200 dark:border-base-700 p-3">
+      <p class="font-medium">{{ forloop.counter }}. {{ step.label }}</p>
+      <p class="mt-1 font-semibold" data-step-status>{{ step.status_label }}</p>
+      <p class="mt-1" data-step-summary>{{ step.summary }}</p>
+    </li>
+  {% endfor %}
+</ol>

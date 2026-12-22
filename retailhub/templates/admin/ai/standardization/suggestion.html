@@ -1,0 +1,19 @@
+{% extends 'admin/ai/standardization/base.html' %}
+{% block body %}
+<div class="bar"><h2>建议 #{{ item.pk }} · {{ item.rule|default:'未归属规则' }}</h2><span class="pill">{{ item.get_decision_display }}</span></div>
+<p class="lines">{{ item.topic }}</p>
+{% if support.total %}<p class="{% if support.valid < support.total %}warn{% else %}sub{% endif %}">当前有效支持 {{ support.valid }} / {{ support.total }}{% if support.valid < support.total %} · 失效证据仅作历史引用，原归纳不代表当前有效结论。{% endif %}</p>
+{% else %}<p class="sub">人工业务依据，不计作编辑支持。</p>{% endif %}<small>登记时规则包：{{ item.bundle_id }}</small>
+<article><h3>{{ item.get_analysis_display }}</h3>
+{% if item.analysis == 'ready' %}<p><b>AI 建议（非人工意见） · {{ item.report.category }}</b>　{{ item.report.proposal }}</p><p>适用：{{ item.report.applies }}</p><p>例外：{{ item.report.excludes }}</p><p>构造反例：{{ item.report.counterexample }}</p><small>依据样本：{{ item.report.references|join:'、' }} · {{ item.report.version }} · {{ item.report.model }}</small>
+{% elif item.analysis == 'manual' %}仅作人工登记，不发起 AI 调用。
+{% else %}<p>{{ item.report.error }}</p>{% if manage %}<p>运维按需执行：<code>python manage.py analyze_copy_feedback --suggestion {{ item.pk }}</code></p>{% endif %}{% endif %}</article>
+{% if samples %}<h3>当前支持 · {{ support.valid }} 条 / {{ stores }} 店 / {{ periods }} 期</h3>{% for label,total in groups %}<span class="pill">{{ label }} {{ total }}</span> {% endfor %}
+{% for sample in samples %}{% with row=sample.row %}<p>{% if row %}<a href="{% url 'admin:copy_event' row.event_id %}">样本 {{ sample.number }} · {{ row.brand }} / {{ row.source_id }} v{{ row.source_version }}</a> · {{ sample.label }}{% else %}样本 {{ sample.number }} · 证据已不可查{% endif %}</p>{% endwith %}{% endfor %}{% endif %}
+{% for other in merged %}<p><a href="{% url 'admin:copy_suggestion' other.pk %}">合并来源 #{{ other.pk }}</a></p>{% endfor %}
+{% if manage %}<form class="panel" method="post" action="{% url 'admin:copy_decide' item.pk %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ item.revision }}"><h3>记录业务决定</h3>
+<p class="sub">采纳只进入待验证状态，不会改写 Prompt 或历史文案。</p><div class="filters"><select name="action" required><option value="">选择处理方式</option>{% for code,label in decisions %}<option value="{{ code }}">{% if code == 'open' %}重新打开{% else %}{{ label }}{% endif %}</option>{% endfor %}</select><input name="target" placeholder="合并目标编号（仅合并时）"></div>
+{% if support.total %}<p><label>独立业务依据（选填，不依赖编辑样本）<textarea name="independent_basis" rows="2" placeholder="如另有明确业务决定，填写来源和适用范围"></textarea></label></p>{% endif %}
+<p><textarea name="reason" required rows="2" placeholder="判断依据、适用范围和业务决定出处"></textarea></p><button>记录决定</button></form>{% endif %}
+{% for h in item.history reversed %}<article><b>{{ h.action }}</b>　<small>{{ h.at }}</small><p>{{ h.reason }}</p>{% if h.support %}{% include 'admin/ai/standardization/support.html' with proof=h.support when='决议时' only %}{% else %}<small>历史决议未记录当时支持数</small>{% endif %}{% if h.target %}<a href="{% url 'admin:copy_suggestion' h.target %}">合并至 #{{ h.target }}</a>{% endif %}</article>{% endfor %}
+{% endblock %}

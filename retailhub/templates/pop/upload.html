@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load assets i18n %}
+
+{% block title %}{% translate "Upload Template" %} · Retail Hub{% endblock %}
+
+{% block head %}
+<style>
+  .upload { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .upload { grid-template-columns: minmax(0, 1fr); } }
+  .upload form { display: grid; gap: 14px; }
+  .upload .help { font-size: 12px; color: var(--muted); margin: 0; }
+  .upload .errors { margin: 0; padding: 0; list-style: none; color: #991b1b; font-size: 13px; }
+  .upload .actions { display: flex; gap: 10px; align-items: center; }
+  .guide ol { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13px; }
+  .guide p { font-size: 13px; color: var(--muted); }
+  .upload-run { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+  .upload-run ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+  .upload-run li { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .upload-run li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+  .upload-run li.done { color: var(--fg-2); } .upload-run li.done::before { background: var(--ok); }
+  .upload-run li.now { color: var(--fg); font-weight: 600; } .upload-run li.now::before { background: var(--accent); }
+  .upload-run li.failed { color: var(--bad); } .upload-run li.failed::before { background: var(--bad); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% translate "Upload Template" %}</h1>
+    <p class="lead">{% translate "The system reads the layout, draws the copy area and lays out trial pages, then opens the trial page: read the verdict, drag the box or change a setting if needed, and confirm to use the template." %}</p>
+  </div>
+</div>
+
+<div class="upload">
+  <div class="panel">
+    <form method="post" enctype="multipart/form-data" data-upload-form>
+      {% csrf_token %}
+      {% for name, value in scope %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {% if form.non_field_errors %}<ul class="errors">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<ul class="errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="upload-run" data-upload-progress hidden>
+        <ol data-upload-stages></ol>
+        <div class="callout bad" data-upload-error hidden></div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="lg">{% translate "Upload and read" %}</button>
+        <a href="{{ back }}">{% translate "Back to POP Generator" %}</a>
+      </div>
+    </form>
+  </div>
+  <div class="panel guide">
+    <h2>{% translate "How to make a template" %}</h2>
+    <ol>
+      <li>{% translate "Make one POP page in PowerPoint as usual: the background, one brand's sample logo and a sample offer (Chinese above English). Nothing needs renaming." %}</li>
+      <li>{% translate "Set the sample logo to the size you prefer. Each poster adapts that size to the logo's shape and the space left by the copy. Make it black or white: set the sample logo's brightness to -100% (black) or +100% (white)." %}</li>
+      <li>{% translate "Where the sample logo and copy sit together is where every page puts them." %}</li>
+      <li>{% translate "The copy has three sizes, in the sample's proportions: headline (the first item, with a number, bigger than the rest, like 全场2折起), subheading (up to 8 characters, no number, like 精选商品) and body (the other items). The English under each level sets that level's English style. A level the sample lacks uses the body style." %}</li>
+      <li>{% translate "Everything else (background, titles, decoration, terms) prints on every page: delete placeholder text first." %}</li>
+    </ol>
+    <h2>{% translate "Or upload finished POPs" %}</h2>
+    <p>{% translate "Upload several finished POPs of one design in one file (real brands and offers; 1 to 5 items is best). With 3 or more pages on one background, the system takes their middle values: logo size and position, the three font sizes, the space between items; body text starts at the largest size used and shrinks only when it doesn't fit. It then lays each page out again with its own logo and copy: download the original against the re-laid pages, see the pages that differ a lot, and leave out pages that don't fit the design. Each design (background) in the file becomes a template of its own." %}</p>
+    <p>{% translate "If the system picks the wrong shapes: in PowerPoint's Home → Select → Selection Pane, name the sample logo LOGO and the sample copy 文案, then upload again." %}</p>
+  </div>
+</div>
+<script src="{% asset 'js/pop.js' %}" defer></script>
+{% endblock %}

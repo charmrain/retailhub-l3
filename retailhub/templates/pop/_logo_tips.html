@@ -1,0 +1,6 @@
+{% load i18n %}<ul class="tips">
+  <li>{% translate "POPs print logos in the template's one colour (usually black): the logo pictures on this page show how they print." %}</li>
+  <li>{% translate "A PNG on a transparent background is best; a white background works too, the white is taken out." %}</li>
+  <li>{% translate "A logo inside a coloured box (white letters on red, say) becomes one solid block: use a version with only the letters and symbol." %}</li>
+  <li>{% blocktranslate trimmed with dpi=min_dpi|default:"50" %}The bigger the sharper: under {{ dpi }} dpi it prints blurred.{% endblocktranslate %}</li>
+</ul>

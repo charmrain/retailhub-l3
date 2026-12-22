@@ -1,0 +1,34 @@
+{% extends "events/portal.html" %}
+{% load i18n %}
+{% block title %}Retail Hub · Home{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <div>
+    <div class="eyebrow">One connected workspace</div>
+    <h1 class="display">Retail Hub</h1>
+    <p class="subtitle">Daily retail work, shared data and management outputs — designed around how Suzhou Village teams actually work.</p>
+  </div>
+</section>
+{% if not campaign_url and not show_maintain %}
+  <p class="access-note">{% translate "Your account has no Retail Hub page yet: ask the Retail Hub administrator for a role." %}
+    <a href="{% url 'accounts:access_request' %}">{% translate "Request access" %}</a>
+    {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% translate "Go to the admin" %}</a>{% endif %}
+  </p>
+{% endif %}
+<h2 class="eyebrow workspace-heading">Workspaces</h2>
+<section class="module-grid" aria-label="Workspaces">
+  {% for key, name, description, tags in workspaces %}
+    {% if key == "peak" and campaign_url %}
+      <a class="module-card" href="{{ campaign_url }}">
+    {% else %}
+      <a class="module-card" role="button" tabindex="0" data-unavailable="{{ name }}{% if key == 'peak' %} access is required.{% else %} is coming soon.{% endif %}">
+    {% endif %}
+      <div class="card-top"><span class="card-icon">{% include "events/icon.html" with icon=key only %}</span><span class="arrow" aria-hidden="true">→</span></div>
+      <h2>{{ name }}</h2>
+      <p>{{ description }}</p>
+      <div class="mini-list">{% for tag in tags %}<span>{{ tag }}</span>{% endfor %}</div>
+      <div class="card-band band-{{ key }}">{{ tags|length }} connected work areas</div>
+    </a>
+  {% endfor %}
+</section>
+{% endblock %}

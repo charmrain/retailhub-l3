@@ -1,0 +1,13 @@
+{% load i18n %}
+<tr{% if row.needs_review %} class="flagged"{% endif %}>
+  <td class="brand">{{ row.brand }}<span class="sub">{% if row.store.unit_no %}{{ row.store.unit_no }} · {% endif %}{{ row.record.village_id }}</span></td>
+  <td class="nowrap">{{ row.rm }}</td>
+  <td class="original"><span class="sub">{{ row.record.period_start|date:'Y/m/d' }}–{{ row.record.period_end|date:'Y/m/d' }}</span><div class="text">{{ row.record.offer_text }}</div></td>
+  <td class="result">
+    {% include "offers/copy_preview.html" %}
+    {% if row.notices %}<ul class="flags" aria-label="{% translate 'Please check' %}">{% for notice in row.notices %}<li>{{ notice }}</li>{% endfor %}</ul>{% endif %}
+  </td>
+  <td class="center">{% translate "No" %}</td>
+  <td class="status"><span class="badge{% if row.needs_review %} warn{% endif %}">{{ row.status_label }}</span></td>
+  <td class="actions"></td>
+</tr>
