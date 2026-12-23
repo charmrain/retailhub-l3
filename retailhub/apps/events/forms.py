@@ -15,9 +15,11 @@ MERCHANDISE_MAX_BYTES = 50_000_000
 MERCHANDISE_EXTENSIONS = (".xlsx", ".xls")
 
 
-class WaitlistMoveForm(forms.Form):
+class BookingMoveForm(forms.Form):
     week = forms.DateField(input_formats=["%Y-%m-%d"])
     unit = forms.ChoiceField(choices=Unit.choices)
+    source_slot = forms.CharField(max_length=64, required=False)
+    source_status = forms.ChoiceField(choices=Booking.Status.choices, required=False)
 
 
 class BookingForm(forms.ModelForm):

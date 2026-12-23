@@ -1,0 +1,3 @@
+data-resubmit-url="{% url 'events:resubmit' booking.pk %}" data-brand="{{ booking.brand }}"
+data-source-slot="{{ booking.slot_key }}" data-source-status="{{ booking.status }}"
+{% if booking.units.all|length > 1 %}data-combined{% endif %}

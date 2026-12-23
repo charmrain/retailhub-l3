@@ -40,6 +40,16 @@
     {% include "events/icon.html" with icon="download" only %}Download
   </button>
 </div>
+{% if can_book or can_approve %}
+  <p class="pool-hint" id="booking-move-status" role="status" hidden></p>
+  <form id="booking-move" method="post" hidden>
+    {% csrf_token %}
+    <input type="hidden" name="week">
+    <input type="hidden" name="unit">
+    <input type="hidden" name="source_slot">
+    <input type="hidden" name="source_status">
+  </form>
+{% endif %}
 <div class="sc-layout">
   <div class="sc-wrap" tabindex="0" role="region" aria-label="Pop-up units by week">
     <table class="sc-table g-popup">
@@ -56,15 +66,21 @@
               {% if row.week.monday == current %}<em>This week</em>{% endif %}
             </td>
             {% for cell in row.cells %}
-              <td class="sc-cell{% if cell.locked %} locked{% endif %}{% if row.week.monday < current %} past{% endif %}{% if cell.span > 1 %} span{% endif %}"{% if cell.span > 1 %} colspan="{{ cell.span }}"{% endif %}{% if not cell.locked and can_book and row.week.monday >= current %} data-slot-unit="{{ cell.unit }}"{% endif %}>
+              <td class="sc-cell{% if cell.locked %} locked{% endif %}{% if row.week.monday < current %} past{% endif %}{% if cell.span > 1 %} span{% endif %}"{% if cell.span > 1 %} colspan="{{ cell.span }}"{% endif %}{% if not cell.locked and row.week.monday >= current %}{% if can_book or can_approve %} data-slot-unit="{{ cell.unit }}"{% endif %}{% endif %}>
                 {% if not cell.locked and can_book and row.week.monday >= current %}
                   <a class="sc-plus" href="{% url 'events:request' row.week.monday|date:'Y-m-d' cell.unit %}"
                     aria-label="Request {{ cell.unit }} for week {{ row.week.week_number }}" title="Request a Pop-up booking">+</a>
                 {% endif %}
+                {% if not can_book and can_approve and not cell.locked and row.week.monday >= current %}
+                  <button class="sc-plus move-only" type="button" aria-label="Move here to {{ cell.unit }} for week {{ row.week.week_number }}">+</button>
+                {% endif %}
                 {% for booking in cell.bookings %}
-                  <a class="sc-chip {% if booking.status == 'confirmed' %}conf{% else %}tbc{% endif %}{% if booking.contract_signed %} has-sign{% endif %}"
+                  <a class="sc-chip {% if booking.status == 'confirmed' %}conf{% else %}tbc{% endif %}{% if booking.contract_signed %} has-sign{% endif %}{% if booking.is_owned %} is-owned{% endif %}"
                     href="{% url 'events:detail' booking.pk %}"
-                    title="{{ booking.get_status_display }}{% if booking.contract_signed %} · Contract signed back{% endif %}">
+                    {% if booking.units.all|length > 1 %}data-combined-booking="{{ booking.pk }}"{% endif %}
+                    draggable="{% if booking.can_move %}true{% else %}false{% endif %}"
+                    {% if booking.can_move %}aria-keyshortcuts="M" {% include "events/move_attrs.html" %}{% endif %}
+                    title="{{ booking.get_status_display }}{% if booking.contract_signed %} · Contract signed back{% elif booking.can_move %} · Drag to move or press M{% endif %}">
                     {% if booking.contract_signed %}<span class="sg-tag">Signed</span>{% endif %}
                     {% if can_approve and not booking.merchandise_file %}<span class="mc-flag" title="Merchandise list not provided yet">Merch</span>{% endif %}
                     <span class="sc-b">
@@ -73,6 +89,7 @@
                       {% if booking.target_label %}<i class="sc-t">{{ booking.target_label }}</i>{% endif %}
                     </span>
                     {% if booking.units.all|length > 1 %}<span class="sc-combo">{{ booking.unit_label }}</span>{% endif %}
+                    <span class="booking-owner">Requested by {{ booking.requested_by.get_full_name|default:booking.requested_by.username }}</span>
                   </a>
                 {% endfor %}
               </td>
@@ -86,27 +103,18 @@
   </div>
   <aside class="sc-pool">
     <div class="pool-h"><b>Waitlist</b><span class="pool-n">{{ waitlist|length }}</span></div>
-    <p class="pool-hint">Brands not selected for their slot.{% if can_book and waitlist %} Drag a proposal to an available slot to request it again.{% endif %}</p>
-    {% if can_book and waitlist %}
-      <p class="pool-hint" id="waitlist-move-status" role="status" hidden></p>
-      <form id="waitlist-resubmit" method="post" hidden>
-        {% csrf_token %}
-        <input type="hidden" name="week">
-        <input type="hidden" name="unit">
-      </form>
-    {% endif %}
+    <p class="pool-hint">Brands not selected for their slot.{% if can_approve and waitlist %} Drag a proposal to an available slot to request it again.{% elif can_book and waitlist %} Drag your own proposals to request them again.{% endif %}</p>
     <div class="pool-list">
       {% for booking in waitlist %}
-        <div class="pool-entry">
-          <a class="pool-chip" href="{% url 'events:detail' booking.pk %}" draggable="{% if can_book %}true{% else %}false{% endif %}"
-            {% if can_book %}data-resubmit-url="{% url 'events:resubmit' booking.pk %}" data-brand="{{ booking.brand }}"{% if booking.units.all|length > 1 %} data-combined{% endif %}{% endif %}>
-            {% if can_book %}<span class="pc-grip" aria-hidden="true">⋮⋮</span>{% endif %}
-            <div><b>{{ booking.brand }}</b><span>{{ booking.waitlist_target }}{% if booking.units.all|length > 1 %} · {{ booking.unit_label }}{% endif %}</span></div>
-          </a>
-          {% if can_book %}
-            <button class="pool-resubmit" type="button" aria-label="Choose a new slot for {{ booking.brand }}" aria-pressed="false" hidden>Choose slot</button>
-          {% endif %}
-        </div>
+        <a class="pool-chip{% if booking.is_owned %} is-owned{% endif %}" href="{% url 'events:detail' booking.pk %}" draggable="{% if booking.can_move %}true{% else %}false{% endif %}"
+          {% if booking.can_move %}{% include "events/move_attrs.html" %}{% endif %}>
+          {% if booking.can_move %}<span class="pc-grip" aria-hidden="true">⋮⋮</span>{% endif %}
+          <div>
+            <b>{{ booking.brand }}</b>
+            <span>{{ booking.waitlist_target }}{% if booking.units.all|length > 1 %} · {{ booking.unit_label }}{% endif %}</span>
+            <span class="booking-owner">Requested by {{ booking.requested_by.get_full_name|default:booking.requested_by.username }}</span>
+          </div>
+        </a>
       {% empty %}
         <div class="pool-empty">No brands waiting.</div>
       {% endfor %}

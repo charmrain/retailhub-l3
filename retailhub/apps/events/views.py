@@ -18,10 +18,10 @@ from apps.audit.events import record_event
 from apps.audit.models import AuditLog
 from apps.stores.models import BusinessCalendarWeek
 
-from .forms import BookingForm, WaitlistMoveForm
+from .forms import BookingForm, BookingMoveForm
 from .models import Booking, POPUP_VILLAGE, Unit
 from .portal import MAINTAIN_CARDS, portal_context
-from .services import SlotUnavailable, confirm, resubmit, set_signed, submit
+from .services import SlotUnavailable, confirm, move_booking, set_signed, submit
 
 
 TABS = ("Yi", "The Apartment", "Instore Events", "TMT Support", "AAR")
@@ -68,16 +68,27 @@ def calendar(request):
     return render(request, "events/calendar.html", calendar_context(request, selected))
 
 
+def can_move_booking(booking, user):
+    return user.has_perm("events.approve_booking") or (
+        booking.requested_by_id == user.pk and user.has_perm("events.add_booking")
+    )
+
+
 def calendar_context(request, selected):
+    can_book = request.user.has_perm("events.add_booking")
+    can_approve = request.user.has_perm("events.approve_booking")
     today = timezone.localdate()
     current = today - timedelta(days=today.weekday())
     start = current - timedelta(weeks=4)
     if selected:
         start = min(start, selected)
     weeks = list(BusinessCalendarWeek.objects.filter(monday__gte=start).order_by("monday"))
-    bookings = Booking.objects.filter(week__in=weeks).exclude(status=Booking.Status.WAITLIST).prefetch_related("units")
+    bookings = (Booking.objects.filter(week__in=weeks).exclude(status=Booking.Status.WAITLIST)
+                .select_related("requested_by").prefetch_related("units"))
     slots = {}
     for booking in bookings:
+        booking.is_owned = (can_book or can_approve) and booking.requested_by_id == request.user.pk
+        booking.can_move = booking.status == Booking.Status.PENDING and can_move_booking(booking, request.user)
         booking.target_label = short_target(booking.sales_target)
         for unit in booking.units.all():
             slots.setdefault((booking.week_id, unit.code), []).append(booking)
@@ -96,15 +107,16 @@ def calendar_context(request, selected):
                 "unit": unit, "bookings": items, "locked": confirmed is not None, "span": span,
             })
         rows.append({"week": week, "ends": week.monday + timedelta(days=6), "cells": cells})
-    waitlist = Booking.objects.filter(status=Booking.Status.WAITLIST).prefetch_related("units")
+    waitlist = Booking.objects.filter(status=Booking.Status.WAITLIST).select_related("requested_by").prefetch_related("units")
     for booking in waitlist:
+        booking.is_owned = (can_book or can_approve) and booking.requested_by_id == request.user.pk
+        booking.can_move = can_move_booking(booking, request.user)
         label = short_target(booking.sales_target)
         booking.waitlist_target = f"RMB {label}" if label else "—"
     return {
         **portal_context(request, "maintain", show_maintain=True),
         "tabs": TABS, "units": Unit.values, "rows": rows, "current": current,
-        "waitlist": waitlist, "can_book": request.user.has_perm("events.add_booking"),
-        "can_approve": request.user.has_perm("events.approve_booking"),
+        "waitlist": waitlist, "can_book": can_book, "can_approve": can_approve,
     }
 
 
@@ -193,10 +205,13 @@ def merchandise_download(request, pk):
         raise
 
 
-@calendar_access("add_booking")
+@calendar_access()
 @require_POST
 def resubmit_booking(request, pk):
-    form = WaitlistMoveForm(request.POST)
+    booking = get_object_or_404(Booking, pk=pk)
+    if not can_move_booking(booking, request.user):
+        raise PermissionDenied
+    form = BookingMoveForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Choose an available week and unit.")
         return redirect("events:calendar")
@@ -205,13 +220,18 @@ def resubmit_booking(request, pk):
     if week is None or day + timedelta(days=6) < timezone.localdate():
         messages.error(request, "Choose a current or future calendar slot.")
         return redirect("events:calendar")
-    booking = get_object_or_404(Booking, pk=pk)
+    was_waitlisted = booking.status == Booking.Status.WAITLIST
     try:
-        resubmit(booking, request.user, week, form.cleaned_data["unit"])
+        moved = move_booking(
+            booking, request.user, week, form.cleaned_data["unit"],
+            expected_slot=form.cleaned_data["source_slot"], expected_status=form.cleaned_data["source_status"],
+        )
     except SlotUnavailable as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, f"{booking.brand} was resubmitted for approval.")
+        if moved:
+            action = "resubmitted for approval" if was_waitlisted else "moved and is pending approval"
+            messages.success(request, f"{booking.brand} was {action}.")
     return redirect(calendar_url(day))
 
 

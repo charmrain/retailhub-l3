@@ -86,12 +86,18 @@ def test_booking_and_combined_approval_through_pages(client, scenario):
     assert client.post(reverse("events:approve", args=[outside.pk])).status_code == 403
 
     client.logout()
+    approver.first_name = "Demo"
+    approver.last_name = "Approver"
+    approver.save(update_fields=["first_name", "last_name"])
     assert client.login(username=approver.username, password="test-password-123")
     assert client.post(url, {"brand": "Demo Lake", "units": "M5.1+M5.2"}).status_code == 302
     lake = Booking.objects.get(brand="Demo Lake")
     approval = reverse("events:approve", args=[lake.pk])
     review = client.get(reverse("events:detail", args=[lake.pk]))
+    combined_marker = f'data-combined-booking="{lake.pk}"'.encode()
     assert b'class="sc-table g-popup"' in review.content
+    assert review.content.count(combined_marker) == 2
+    assert review.content.count(b'class="booking-owner">Requested by Demo Approver</span>') == 2
     assert b'<dialog class="booking-dialog"' in review.content
     assert b'Confirm booking' in review.content
     assert client.get(approval).status_code == 405
@@ -118,6 +124,10 @@ def test_booking_and_combined_approval_through_pages(client, scenario):
     assert page.context["waitlist"].get().pk == outside.pk
     assert b"Contract signed" in page.content
     assert b'colspan="2"' in page.content
+    assert b'class="sc-chip conf has-sign is-owned"' in page.content
+    assert page.content.count(combined_marker) == 1
+    assert b'class="booking-owner">Requested by Demo Approver</span>' in page.content
+    assert b'class="booking-owner">Requested by test_booker</span>' in page.content.split(b'class="pool-list"')[1]
     assert page.content.count(f'href="{reverse("events:detail", args=[lake.pk])}"'.encode()) == 1
     assert b'aria-current="true">Pop-up approver' in page.content
 
@@ -149,7 +159,10 @@ def test_waitlist_resubmission_through_calendar(client, scenario, as_approver):
     client.force_login(actor)
     route = reverse("events:resubmit", args=[proposal.pk])
     calendar = reverse("events:calendar")
-    assert f'data-resubmit-url="{route}"'.encode() in client.get(calendar).content
+    calendar_html = client.get(calendar).content
+    assert f'data-resubmit-url="{route}"'.encode() in calendar_html
+    assert b"Choose slot" not in calendar_html
+    assert (b'class="pool-chip is-owned"' in calendar_html) == (not as_approver)
     assert client.get(route).status_code == 405
     locked = client.post(route, {"week": destination.pk.isoformat(), "unit": "M5.2"}, follow=True)
     assert b"already booked" in locked.content
@@ -159,10 +172,14 @@ def test_waitlist_resubmission_through_calendar(client, scenario, as_approver):
     assert proposal.status == Booking.Status.WAITLIST
     assert proposal.week_id == week.pk
 
-    target = {"week": destination.pk.isoformat(), "unit": "M1.2"}
+    target = {
+        "week": destination.pk.isoformat(), "unit": "M1.2",
+        "source_slot": proposal.slot_key, "source_status": Booking.Status.WAITLIST,
+    }
     moved = client.post(route, target, follow=True)
     assert b"Outside Brand was resubmitted for approval" in moved.content
-    assert f'data-resubmit-url="{route}"'.encode() not in moved.content
+    assert f'data-resubmit-url="{route}"'.encode() in moved.content
+    assert b'data-source-status="tbc"' in moved.content
     proposal.refresh_from_db()
     competing.refresh_from_db()
     assert proposal.week_id == destination.pk
@@ -173,7 +190,7 @@ def test_waitlist_resubmission_through_calendar(client, scenario, as_approver):
     assert proposal.reviewed_by is None and proposal.reviewed_at is None
     assert proposal.check_in == check_in + timedelta(weeks=1)
     replay = client.post(route, target, follow=True)
-    assert b"no longer on the waitlist" in replay.content
+    assert b"This proposal has moved" in replay.content
     audit = AuditLog.objects.get(event_type="popup_resubmitted")
     assert audit.detail == {
         "from_week": week.pk.isoformat(), "from_units": ["M5.1"],
@@ -189,6 +206,56 @@ def test_waitlist_resubmission_through_calendar(client, scenario, as_approver):
     assert client.post(approval, {"slot": proposal.slot_key}).status_code == 302
     competing.refresh_from_db()
     assert competing.status == Booking.Status.WAITLIST
+
+
+@pytest.mark.django_db
+def test_pending_moves_and_waitlist_ownership(client, scenario):
+    booker, approver, week = scenario
+    destination = add_week(week, 1)
+    own = submit(week, booker, "M5.1+M5.2", {"brand": "Own pending"})
+    other = submit(week, approver, "M5.1", {"brand": "Other pending"})
+    waiting = submit(week, approver, "M1.2", {"brand": "Other waitlisted"})
+    winner = submit(week, approver, "M1.2", {"brand": "Confirmed"})
+    confirm(winner, approver)
+    locked = submit(destination, approver, "M5.2", {"brand": "Confirmed destination"})
+    confirm(locked, approver)
+
+    def route(booking):
+        return reverse("events:resubmit", args=[booking.pk])
+
+    client.force_login(booker)
+    html = client.get(reverse("events:calendar")).content
+    assert html.count(f'data-resubmit-url="{route(own)}"'.encode()) == 2
+    assert html.count(b'class="sc-chip tbc is-owned"') == 2
+    for booking in (other, waiting, winner):
+        assert f'data-resubmit-url="{route(booking)}"'.encode() not in html
+    target = {"week": destination.pk.isoformat(), "unit": "M5.1"}
+    for booking in (other, waiting):
+        assert client.post(route(booking), target).status_code == 403
+        booking.refresh_from_db()
+        assert booking.week_id == week.pk
+    occupied = client.post(route(own), target, follow=True)
+    assert b"already booked" in occupied.content
+    free = add_week(week, 2)
+    assert client.post(route(own), {**target, "week": free.pk.isoformat()}).status_code == 302
+    own.refresh_from_db()
+    assert own.week_id == free.pk
+    assert own.unit_label == "M5.1 + M5.2"
+    assert own.requested_by == booker
+
+    client.force_login(approver)
+    html = client.get(reverse("events:calendar")).content
+    assert f'data-resubmit-url="{route(own)}"'.encode() in html
+    assert client.post(route(own), {**target, "week": week.pk.isoformat()}).status_code == 302
+    own.refresh_from_db()
+    assert own.week_id == week.pk
+    assert own.requested_by == booker
+    assert AuditLog.objects.filter(event_type="popup_moved", object_id=own.pk).count() == 2
+    rejected = client.post(route(winner), target, follow=True)
+    assert b"Only pending and waitlisted proposals can be moved" in rejected.content
+    winner.refresh_from_db()
+    assert winner.week_id == week.pk
+    assert winner.status == Booking.Status.CONFIRMED
 
 
 @pytest.mark.django_db

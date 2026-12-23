@@ -57,13 +57,18 @@ def submit(week, user, selection, fields, *, merchandise_file=None):
 
 
 @transaction.atomic
-def resubmit(booking, user, week, unit):
+def move_booking(booking, user, week, unit, *, expected_slot="", expected_status=""):
     previous_week = booking.week_id
     # Lock both weeks in the same order, including when two moves go in opposite directions.
     list(BusinessCalendarWeek.objects.select_for_update().filter(pk__in=(previous_week, week.pk)).order_by("pk"))
     booking.refresh_from_db()
-    if booking.week_id != previous_week or booking.status != Booking.Status.WAITLIST:
-        raise SlotUnavailable("This proposal is no longer on the waitlist for that slot.")
+    if booking.week_id != previous_week or (expected_slot and expected_slot != booking.slot_key):
+        raise SlotUnavailable("This proposal has moved. Reload the calendar and try again.")
+    if booking.status not in (Booking.Status.PENDING, Booking.Status.WAITLIST):
+        raise SlotUnavailable("Only pending and waitlisted proposals can be moved.")
+    if expected_status and expected_status != booking.status:
+        raise SlotUnavailable("This proposal's status has changed. Reload the calendar and try again.")
+    was_waitlisted = booking.status == Booking.Status.WAITLIST
     previous_units = set(booking.units.values_list("code", flat=True))
     if len(previous_units) > 1:
         if unit not in previous_units:
@@ -72,6 +77,8 @@ def resubmit(booking, user, week, unit):
     else:
         units = {Unit(unit)}
     ensure_units_available(week, units)
+    if not was_waitlisted and week.pk == previous_week and units == previous_units:
+        return False
 
     week_offset = week.pk - previous_week
     for field in ("check_in", "check_out"):
@@ -88,10 +95,11 @@ def resubmit(booking, user, week, unit):
         booking.units.all().delete()
         BookingUnit.objects.bulk_create([BookingUnit(booking=booking, code=code) for code in units])
     booking_audit(
-        "popup_resubmitted", booking, user,
+        "popup_resubmitted" if was_waitlisted else "popup_moved", booking, user,
         from_week=previous_week.isoformat(), from_units=sorted(previous_units),
         to_week=week.pk.isoformat(), to_units=sorted(units),
     )
+    return True
 
 
 @transaction.atomic

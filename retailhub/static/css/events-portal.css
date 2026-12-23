@@ -757,6 +757,14 @@ button {
   color: #fff;
 }
 
+.sc-chip.tbc.is-owned {
+  background: #f5e5c7;
+}
+
+.sc-chip.conf.is-owned {
+  background: #102f27;
+}
+
 .sc-b {
   font-weight: 700;
   display: flex;
@@ -838,6 +846,14 @@ button {
 .pool-chip:hover {
   border-style: solid;
   background: #fff4e0;
+}
+
+.pool-chip.is-owned {
+  background: #f3e9d6;
+}
+
+.pool-chip.is-owned:hover {
+  background: #efe1c6;
 }
 
 .pool-chip b {
@@ -948,6 +964,19 @@ button {
 .sc-chip.conf .sc-t {
   color: #dfe8b4;
   opacity: 1;
+}
+
+.sc-chip.is-combined-highlighted {
+  box-shadow: 0 0 0 3px #b9cf7a;
+}
+
+.booking-owner {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.sc-chip.conf .booking-owner {
+  color: #e5eee9;
 }
 
 .nav-maintain {
@@ -1554,38 +1583,20 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   color: var(--bad);
 }
 
-.pool-entry {
-  position: relative;
-}
-
-.pool-chip[draggable="true"] {
+:is(.sc-chip, .pool-chip)[draggable="true"] {
   cursor: grab;
 }
 
-.pool-entry:has(.pool-resubmit:not([hidden])) .pool-chip {
-  padding-bottom: 31px;
+.pool-chip {
   overflow-wrap: anywhere;
 }
 
-.pool-resubmit {
-  position: absolute;
-  right: 8px;
-  bottom: 6px;
-  padding: 4px 7px;
-  border: 1px solid var(--line-2);
-  border-radius: 6px;
-  background: var(--paper);
-  color: var(--green);
-  font-size: 11px;
+.sc-plus.move-only {
+  display: none;
 }
 
-.pool-resubmit[aria-pressed="true"] {
-  background: var(--green);
-  color: var(--paper);
-}
-
-#waitlist-move-status:empty {
-  margin: 0;
+.drop-ready .sc-plus.move-only {
+  display: inline-flex;
 }
 
 .sc-cell.drop-ready {
