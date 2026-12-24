@@ -13,7 +13,7 @@
       <div class="booking-fields">
         {% for field in form %}
           {% if field.widget_type != "checkbox" and field.name != "notes" and field.name != "merchandise_file" %}
-            <div class="booking-field">
+            <div class="booking-field{% if field.name == 'units' %} booking-field-wide{% endif %}">
               {{ field.label_tag }}{{ field }}
               {{ field.errors }}
             </div>

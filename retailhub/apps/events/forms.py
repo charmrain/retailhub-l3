@@ -35,7 +35,7 @@ class BookingForm(forms.ModelForm):
         ]
         labels = {
             "brand": "Brand name",
-            "lease_id": "Lease ID (optional)",
+            "lease_id": "Lease ID (filling if it exists)",
             "sales_target": "Sales target (RMB)", "footfall_target": "Footfall target",
             "stock": "Total stock (pcs)", "stock_value": "Stock value after discount (RMB)",
             "merchandise_file": "Merchandise list (optional)",
