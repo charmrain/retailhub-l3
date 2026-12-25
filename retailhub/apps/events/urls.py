@@ -6,6 +6,7 @@ from . import views
 app_name = "events"
 urlpatterns = [
     path("pop-up/", views.calendar, name="calendar"),
+    path("pop-up/download/", views.download_calendar, name="download"),
     path("pop-up/request/<str:monday>/<str:unit>/", views.request_booking, name="request"),
     path("pop-up/booking/<int:pk>/", views.booking_detail, name="detail"),
     path("pop-up/booking/<int:pk>/edit/", views.edit_booking, name="edit"),

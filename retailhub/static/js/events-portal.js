@@ -78,6 +78,47 @@ if (bookingDialog && typeof bookingDialog.showModal === "function") {
   });
 }
 
+const downloadForm = document.querySelector("#calendar-download");
+if (downloadForm && downloadForm.elements.from_week.options.length) {
+  const count = document.querySelector("#calendar-download-count");
+  const submit = downloadForm.querySelector('button[type="submit"]');
+  let countRequest;
+
+  async function refreshDownloadCount() {
+    countRequest?.abort();
+    countRequest = new AbortController();
+    const { signal } = countRequest;
+    const url = new URL(downloadForm.action);
+    const filters = new URLSearchParams(new FormData(downloadForm));
+    filters.delete("csrfmiddlewaretoken");
+    filters.set("preview", "1");
+    url.search = filters.toString();
+    count.textContent = "Checking matching bookings…";
+    submit.disabled = false;
+    try {
+      const response = await fetch(url, { signal });
+      const result = await response.json();
+      if (signal.aborted) return;
+      if (!response.ok) {
+        submit.disabled = true;
+        count.textContent = result.error;
+        return;
+      }
+      const { bookings, waitlist } = result;
+      submit.disabled = bookings + (waitlist ?? 0) === 0;
+      const main = `${bookings} ${bookings === 1 ? "booking" : "bookings"}`;
+      count.textContent = waitlist === null
+        ? `${main} will be downloaded.`
+        : `${main} and ${waitlist} ${waitlist === 1 ? "waitlisted request" : "waitlisted requests"} will be downloaded.`;
+    } catch {
+      if (!signal.aborted) count.textContent = "The preview count is unavailable. You can still download Excel.";
+    }
+  }
+
+  downloadForm.addEventListener("change", refreshDownloadCount);
+  refreshDownloadCount();
+}
+
 const merchandiseInput = document.querySelector('.merchandise-upload input[type="file"]');
 merchandiseInput?.addEventListener("change", () => {
   const file = merchandiseInput.files[0];

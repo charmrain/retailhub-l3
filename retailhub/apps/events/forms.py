@@ -1,4 +1,5 @@
 import json
+from datetime import date, timedelta
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
@@ -23,6 +24,38 @@ class BookingMoveForm(forms.Form):
     unit = forms.ChoiceField(choices=Unit.choices)
     source_slot = forms.CharField(max_length=64, required=False)
     source_status = forms.ChoiceField(choices=Booking.Status.choices, required=False)
+
+
+class BookingExportForm(forms.Form):
+    from_week = forms.TypedChoiceField(label="From week", coerce=date.fromisoformat)
+    to_week = forms.TypedChoiceField(label="To week", coerce=date.fromisoformat)
+    venues = forms.MultipleChoiceField(
+        choices=Unit.choices, widget=forms.CheckboxSelectMultiple,
+        error_messages={"required": "Select at least one venue."},
+    )
+    include_waitlist = forms.BooleanField(label="Include waitlist", required=False)
+    status = forms.ChoiceField(
+        choices=[("confirmed", "Confirmed only"), ("all", "All (TBC + Confirmed)")],
+        widget=forms.RadioSelect,
+    )
+
+    def __init__(self, *args, weeks, **kwargs):
+        super().__init__(*args, **kwargs)
+        choices = []
+        for week in weeks:
+            start = week.monday
+            end = start + timedelta(days=6)
+            span = f"{start.month}/{start.day}–{end.month}/{end.day}"
+            choices.append((start.isoformat(), f"Week {week.week_number} ({span}) · {week.week_year}"))
+        for name in ("from_week", "to_week"):
+            self.fields[name].choices = choices
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get("from_week"), data.get("to_week")
+        if start and end and start > end:
+            self.add_error("to_week", "To week must be the same as or later than From week.")
+        return data
 
 
 class BookingForm(forms.ModelForm):

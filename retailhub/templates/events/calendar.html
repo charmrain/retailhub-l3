@@ -36,9 +36,9 @@
     <span><span class="sc-combo">A + B</span>Combined units</span>
     <span class="meta">Click <b>+</b> to add · click to open</span>
   </div>
-  <button class="btn" type="button" data-unavailable="Calendar download is coming soon.">
+  <a class="btn" href="{% url 'events:download' %}">
     {% include "events/icon.html" with icon="download" only %}Download
-  </button>
+  </a>
 </div>
 {% if can_book or can_approve %}
   <p class="sr-only" id="booking-move-status" role="status"></p>
@@ -123,4 +123,5 @@
 </div>
 {% if form %}{% include "events/request.html" %}{% endif %}
 {% if booking %}{% include "events/detail.html" %}{% endif %}
+{% if export_form %}{% include "events/download.html" %}{% endif %}
 {% endblock %}

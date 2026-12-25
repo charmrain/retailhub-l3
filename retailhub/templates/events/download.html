@@ -1,0 +1,50 @@
+<dialog class="booking-dialog calendar-download-dialog" open aria-labelledby="booking-dialog-title" data-return-url="{{ back_url }}">
+  <form class="booking-dialog-content" id="calendar-download" method="post" action="{% url 'events:download' %}">
+    <header class="booking-dialog-header">
+      <h2 id="booking-dialog-title">Download · Pop-up Calendar</h2>
+      <a class="booking-dialog-close" href="{{ back_url }}" aria-label="Close download options">×</a>
+    </header>
+    <div class="booking-dialog-body">
+      {% csrf_token %}
+      {{ export_form.non_field_errors }}
+      <div class="booking-fields">
+        <div class="booking-field">
+          {{ export_form.from_week.label_tag }}{{ export_form.from_week }}
+          {{ export_form.from_week.errors }}
+        </div>
+        <div class="booking-field">
+          {{ export_form.to_week.label_tag }}{{ export_form.to_week }}
+          {{ export_form.to_week.errors }}
+        </div>
+        <fieldset class="download-options booking-field-wide">
+          <legend>Venues</legend>
+          <div class="download-venues">
+            {% for venue in export_form.venues %}
+              <label class="booking-check" for="{{ venue.id_for_label }}">{{ venue.tag }} {{ venue.choice_label }}</label>
+            {% endfor %}
+            <label class="booking-check" for="{{ export_form.include_waitlist.id_for_label }}">
+              {{ export_form.include_waitlist }} {{ export_form.include_waitlist.label }}
+            </label>
+          </div>
+          {{ export_form.venues.errors }}
+        </fieldset>
+        <fieldset class="download-options booking-field-wide">
+          <legend>Status</legend>
+          <div class="download-status">
+            {% for choice in export_form.status %}
+              <label for="{{ choice.id_for_label }}">{{ choice.tag }} {{ choice.choice_label }}</label>
+            {% endfor %}
+          </div>
+          {{ export_form.status.errors }}
+        </fieldset>
+      </div>
+      <p class="meta download-count" id="calendar-download-count" role="status">{% if not export_has_weeks %}No business weeks are available.{% endif %}</p>
+    </div>
+    <footer class="booking-dialog-footer">
+      <a class="btn" href="{{ back_url }}">Cancel</a>
+      <button class="btn primary" type="submit"{% if not export_has_weeks %} disabled{% endif %}>
+        {% include "events/icon.html" with icon="download" only %}Download Excel
+      </button>
+    </footer>
+  </form>
+</dialog>

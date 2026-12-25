@@ -1,7 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from io import BytesIO
 from threading import Barrier
+from zoneinfo import ZoneInfo
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -12,7 +13,7 @@ from django.db import connection, connections
 from django.test import TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 from apps.accounts.models import VillageAccess
 from apps.audit.models import AuditLog
@@ -143,6 +144,66 @@ def add_week(week, offset):
     monday = week.pk + timedelta(weeks=offset)
     year, number, _ = monday.isocalendar()
     return BusinessCalendarWeek.objects.create(monday=monday, week_year=year, week_number=number)
+
+
+@pytest.mark.django_db
+def test_download_calendar_filters_and_optional_waitlist(client, scenario):
+    booker, approver, week = scenario
+    following = add_week(week, 1)
+    outside_range = add_week(week, 2)
+    check_in = datetime(2027, 2, 8, 9, 30, tzinfo=ZoneInfo("Asia/Shanghai"))
+    combined = submit(week, booker, "M5.1+M5.2", {
+        "brand": "=1+1", "lease_id": "0007", "check_in": check_in, "average_discount": 55, "sales_target": 0,
+    })
+    submit(week, booker, "M5.2", {"brand": "Waiting for two"})
+    confirm(combined, approver)
+    submit(following, booker, "M5.2", {"brand": "Pending in range"})
+    submit(following, booker, "M1.2", {"brand": "Other venue"})
+    submit(outside_range, booker, "M5.2", {"brand": "Outside the dates"})
+    path = reverse("events:download")
+    assert client.get(path).status_code == 302
+    client.force_login(booker)
+    options = client.get(path).content
+    assert b"Download Excel" in options
+    assert options.index(b"> M1.2</label>") < options.index(b"Include waitlist")
+    base = {"from_week": week.pk.isoformat(), "to_week": following.pk.isoformat(), "venues": ["M5.2"], "status": "all"}
+    filters = {**base, "include_waitlist": "on"}
+    assert client.get(path, {**filters, "preview": "1"}).json() == {"bookings": 2, "waitlist": 1}
+    assert client.get(path, {**filters, "preview": "1", "status": "confirmed"}).json() == {"bookings": 1, "waitlist": 1}
+    assert client.get(path, {**filters, "preview": "1", "venues": []}).status_code == 400
+    assert client.get(path, {**filters, "preview": "1", "from_week": following.pk, "to_week": week.pk}).status_code == 400
+    assert client.get(path, {**filters, "preview": "1", "venues": ["invalid"]}).status_code == 400
+
+    response = client.post(path, filters)
+    assert response.status_code == 200
+    assert response["Content-Disposition"].endswith('.xlsx"')
+    workbook = load_workbook(BytesIO(response.content))
+    assert workbook.sheetnames == ["Pop-up Calendar", "Waitlist"]
+    calendar, waitlist = workbook.worksheets
+    headings = {cell.value: cell.column for cell in calendar[1]}
+    assert calendar.freeze_panes == "A2" and calendar.auto_filter.ref == calendar.dimensions
+    assert [cell.value for cell in calendar["D"][1:]] == ["=1+1", "Pending in range"]
+    assert calendar["D2"].data_type == "s"
+    assert calendar["C2"].value == "M5.1 + M5.2"
+    assert calendar.cell(2, headings["Lease ID"]).value == "0007"
+    assert calendar.cell(2, headings["Requested by"]).value == booker.username
+    assert calendar.cell(2, headings["Sales target (RMB)"]).value == 0
+    assert calendar.cell(2, headings["Average discount"]).value == 0.55
+    assert calendar.cell(2, headings["Check-in (China time)"]).value == check_in.replace(tzinfo=None)
+    assert calendar.cell(2, headings["Contract signed"]).value == "No"
+    assert calendar.cell(3, headings["Contract signed"]).value is None
+    assert waitlist["D2"].value == "Waiting for two"
+    assert waitlist["G2"].value == "Waitlist"
+    assert AuditLog.objects.get(event_type="popup_calendar_export").detail["waitlist"] == 1
+
+    response = client.post(path, {**base, "venues": ["M5.1", "M5.2"], "status": "confirmed"})
+    workbook = load_workbook(BytesIO(response.content))
+    assert workbook.sheetnames == ["Pop-up Calendar"]
+    assert workbook.active.max_row == 2  # Combined venue appears once when both units match.
+
+    VillageAccess.objects.filter(user=booker).update(villages=["SHV"])
+    assert client.get(path, {**filters, "preview": "1"}).status_code == 403
+    assert client.post(path, filters).status_code == 403
 
 
 @pytest.mark.django_db

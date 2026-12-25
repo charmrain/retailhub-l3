@@ -6,7 +6,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import FileResponse, Http404
+from django.db.models import Count, Exists, OuterRef
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -15,12 +16,13 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from apps.accounts.access import allowed_villages, allows
-from apps.audit.events import record_event
+from apps.audit.events import AuditWriteError, record_event
 from apps.audit.models import AuditLog
 from apps.stores.models import BusinessCalendarWeek
 
-from .forms import BookingEditForm, BookingForm, BookingMoveForm
-from .models import Booking, POPUP_VILLAGE, Unit
+from .excel import XLSX, booking_workbook
+from .forms import BookingEditForm, BookingExportForm, BookingForm, BookingMoveForm
+from .models import Booking, BookingUnit, POPUP_VILLAGE, Unit
 from .portal import MAINTAIN_CARDS, portal_context
 from .services import SlotUnavailable, confirm, move_booking, set_signed, submit, update_details
 
@@ -67,6 +69,76 @@ def calendar(request):
     except ValueError:
         selected = None
     return render(request, "events/calendar.html", calendar_context(request, selected))
+
+
+def export_bookings(filters):
+    statuses = [Booking.Status.CONFIRMED]
+    if filters["status"] == "all":
+        statuses.append(Booking.Status.PENDING)
+    if filters["include_waitlist"]:
+        statuses.append(Booking.Status.WAITLIST)
+    matching_units = BookingUnit.objects.filter(booking_id=OuterRef("pk"), code__in=filters["venues"])
+    return Booking.objects.filter(
+        Exists(matching_units), week__monday__range=(filters["from_week"], filters["to_week"]), status__in=statuses,
+    )
+
+
+@calendar_access()
+@require_http_methods(["GET", "POST"])
+@never_cache
+def download_calendar(request):
+    weeks = list(BusinessCalendarWeek.objects.order_by("monday"))
+    preview = request.method == "GET" and request.GET.get("preview") == "1"
+    form = BookingExportForm(
+        request.GET if preview else request.POST if request.method == "POST" else None,
+        weeks=weeks, initial={"venues": Unit.values, "status": "all"},
+    )
+    if weeks:
+        today = timezone.localdate()
+        visible_from = today - timedelta(days=today.weekday(), weeks=4)
+        first = next((week for week in weeks if week.monday >= visible_from), weeks[-1])
+        form.initial.update(from_week=first.monday.isoformat(), to_week=weeks[-1].monday.isoformat())
+
+    if preview:
+        if not form.is_valid():
+            return JsonResponse({"error": next(iter(form.errors.values()))[0]}, status=400)
+        counts = dict(export_bookings(form.cleaned_data).order_by().values("status")
+                      .annotate(total=Count("pk")).values_list("status", "total"))
+        waiting = counts.pop(Booking.Status.WAITLIST, 0)
+        return JsonResponse({
+            "bookings": sum(counts.values()),
+            "waitlist": waiting if form.cleaned_data["include_waitlist"] else None,
+        })
+
+    if request.method == "POST" and form.is_valid():
+        filters = form.cleaned_data
+        bookings = []
+        waitlist = []
+        for booking in export_bookings(filters).select_related("week", "requested_by").prefetch_related("units"):
+            (waitlist if booking.status == Booking.Status.WAITLIST else bookings).append(booking)
+        if not bookings and not waitlist:
+            form.add_error(None, "No bookings match these filters.")
+        else:
+            start, end = filters["from_week"].isoformat(), filters["to_week"].isoformat()
+            filename = f"Pop-up_Calendar_{start}_to_{end}.xlsx"
+            content = booking_workbook(bookings, waitlist if filters["include_waitlist"] else None)
+            try:
+                record_event(
+                    AuditLog.Category.EXPORT, "popup_calendar_export", object_type="events.Booking",
+                    detail={"from_week": start, "to_week": end, "venues": filters["venues"], "status": filters["status"],
+                            "include_waitlist": filters["include_waitlist"], "bookings": len(bookings), "waitlist": len(waitlist)},
+                )
+            except AuditWriteError:
+                form.add_error(None, "The download could not be recorded. Please try again.")
+            else:
+                response = HttpResponse(content, content_type=XLSX)
+                response["Content-Disposition"] = f'attachment; filename="{filename}"'
+                return response
+
+    return render(request, "events/calendar.html", {
+        **calendar_context(request, None),
+        "export_form": form, "export_has_weeks": bool(weeks), "back_url": reverse("events:calendar"),
+    })
 
 
 def can_manage_booking(booking, user):
