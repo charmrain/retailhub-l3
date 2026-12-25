@@ -34,28 +34,31 @@ document.querySelectorAll("[data-unavailable]").forEach((control) => {
 if (toastBox.children.length) clearToastLater();
 
 const calendar = document.querySelector(".sc-wrap");
-const combinedBookings = new Map();
-calendar?.querySelectorAll("[data-combined-booking]").forEach((chip) => {
-  const id = chip.dataset.combinedBooking;
-  if (!combinedBookings.has(id)) combinedBookings.set(id, []);
-  combinedBookings.get(id).push(chip);
-});
+function bindCombinedHighlights() {
+  const combinedBookings = new Map();
+  calendar?.querySelectorAll("[data-combined-booking]").forEach((chip) => {
+    const id = chip.dataset.combinedBooking;
+    if (!combinedBookings.has(id)) combinedBookings.set(id, []);
+    combinedBookings.get(id).push(chip);
+  });
 
-for (const chips of combinedBookings.values()) {
-  let hovered = false;
-  let focused = false;
+  for (const chips of combinedBookings.values()) {
+    let hovered = false;
+    let focused = false;
 
-  function updateHighlight() {
-    for (const chip of chips) chip.classList.toggle("is-combined-highlighted", hovered || focused);
-  }
+    function updateHighlight() {
+      for (const chip of chips) chip.classList.toggle("is-combined-highlighted", hovered || focused);
+    }
 
-  for (const chip of chips) {
-    chip.addEventListener("pointerenter", () => { hovered = true; updateHighlight(); });
-    chip.addEventListener("pointerleave", () => { hovered = false; updateHighlight(); });
-    chip.addEventListener("focus", () => { focused = true; updateHighlight(); });
-    chip.addEventListener("blur", () => { focused = false; updateHighlight(); });
+    for (const chip of chips) {
+      chip.addEventListener("pointerenter", () => { hovered = true; updateHighlight(); });
+      chip.addEventListener("pointerleave", () => { hovered = false; updateHighlight(); });
+      chip.addEventListener("focus", () => { focused = true; updateHighlight(); });
+      chip.addEventListener("blur", () => { focused = false; updateHighlight(); });
+    }
   }
 }
+bindCombinedHighlights();
 
 const bookingDialog = document.querySelector(".booking-dialog");
 const selectedWeekId = bookingDialog ? new URL(bookingDialog.dataset.returnUrl, location.href).hash.slice(1) : "";
@@ -86,14 +89,13 @@ merchandiseInput?.addEventListener("change", () => {
 const moveForm = document.querySelector("#booking-move");
 if (moveForm) {
   const status = document.querySelector("#booking-move-status");
-  const slots = Array.from(calendar.querySelectorAll("[data-slot-unit]"));
-  const combinedAvailable = new Set(calendar.querySelectorAll(
-    'tr:has([data-slot-unit="M5.1"]):has([data-slot-unit="M5.2"])'
-  ));
   let proposal = null;
   let selectionControl = null;
   let hoveredSlot = null;
   let submitting = false;
+  let dragging = false;
+  let dragPoint = null;
+  let scrollFrame = 0;
 
   function highlightSlot(slot) {
     if (slot === hoveredSlot) return;
@@ -107,7 +109,10 @@ if (moveForm) {
     selectionControl = control;
     highlightSlot(null);
 
-    for (const slot of slots) {
+    const combinedAvailable = new Set(calendar.querySelectorAll(
+      'tr:has([data-slot-unit="M5.1"]):has([data-slot-unit="M5.2"])'
+    ));
+    for (const slot of calendar.querySelectorAll("[data-slot-unit]")) {
       const compatible = chip && (!chip.hasAttribute("data-combined") ||
         (slot.dataset.slotUnit !== "M1.2" && combinedAvailable.has(slot.parentElement)));
       slot.classList.toggle("drop-ready", Boolean(compatible));
@@ -117,49 +122,147 @@ if (moveForm) {
     status.textContent = chip ? (firstTarget ?
       `Choose a highlighted slot for ${chip.dataset.brand}.` :
       `No compatible slots are available for ${chip.dataset.brand}.`) : "";
-    status.hidden = !chip;
     if (control) firstTarget?.focus();
   }
 
-  function submitMove(slot) {
+  function dropSlot(target) {
+    const slot = target?.closest(".drop-ready");
+    return slot && calendar.contains(slot) ? slot : null;
+  }
+
+  function stopDragScroll() {
+    dragPoint = null;
+    window.cancelAnimationFrame(scrollFrame);
+    scrollFrame = 0;
+  }
+
+  function scrollCalendarAtEdge() {
+    scrollFrame = 0;
+    if (!dragPoint) return;
+    const { x, y } = dragPoint;
+    const bounds = calendar.getBoundingClientRect();
+    const top = Math.max(bounds.top, document.querySelector(".topbar").getBoundingClientRect().bottom);
+    const bottom = Math.min(bounds.bottom, window.innerHeight);
+    if (x < bounds.left || x >= bounds.right || y < top || y >= bottom) return;
+
+    const edge = Math.min(70, (bottom - top) / 3);
+    const speed = 18;
+    const delta = y < top + edge ? -speed * (1 - (y - top) / edge) :
+      y > bottom - edge ? speed * (1 - (bottom - y) / edge) : 0;
+    const before = calendar.scrollTop;
+    calendar.scrollTop += delta;
+    highlightSlot(dropSlot(document.elementFromPoint(x, y)));
+    if (calendar.scrollTop !== before) scrollFrame = window.requestAnimationFrame(scrollCalendarAtEdge);
+  }
+
+  function updateCalendar(page) {
+    const nextBody = page.querySelector(".sc-wrap tbody");
+    const nextPool = page.querySelector(".sc-pool");
+    if (!nextBody || !nextPool) throw new Error("Calendar missing from move response");
+    const body = calendar.querySelector("tbody");
+    const headerBottom = calendar.querySelector("thead th").getBoundingClientRect().bottom;
+    const firstVisibleRow = Array.from(body.rows).find((row) => row.id && row.getBoundingClientRect().bottom > headerBottom);
+    const offset = firstVisibleRow?.getBoundingClientRect().top;
+    const scrollTop = calendar.scrollTop;
+    const scrollLeft = calendar.scrollLeft;
+    body.replaceWith(nextBody);
+    document.querySelector(".sc-pool").replaceWith(nextPool);
+    const sameRow = firstVisibleRow && document.getElementById(firstVisibleRow.id);
+    calendar.scrollTop = sameRow ? calendar.scrollTop + sameRow.getBoundingClientRect().top - offset : scrollTop;
+    calendar.scrollLeft = scrollLeft;
+    bindCombinedHighlights();
+    bindMoveControls();
+  }
+
+  async function submitMove(slot) {
     if (submitting) return;
     submitting = true;
-    moveForm.action = proposal.dataset.resubmitUrl;
+    dragging = false;
+    const action = proposal.dataset.resubmitUrl;
+    const restoreFocus = Boolean(selectionControl);
     moveForm.elements.week.value = slot.parentElement.id;
     moveForm.elements.unit.value = slot.dataset.slotUnit;
     moveForm.elements.source_slot.value = proposal.dataset.sourceSlot;
     moveForm.elements.source_status.value = proposal.dataset.sourceStatus;
-    moveForm.requestSubmit();
+    stopDragScroll();
+    selectProposal(null);
+    status.textContent = "Updating booking.";
+    try {
+      const response = await fetch(action, { method: "POST", body: new FormData(moveForm) });
+      if (!response.ok) throw new Error("Booking move request failed");
+      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      updateCalendar(page);
+      const messages = page.querySelectorAll(".toastbox .toast");
+      if (messages.length) {
+        toastBox.replaceChildren(...messages);
+        clearToastLater();
+      }
+      status.textContent = "Booking calendar updated.";
+    } catch {
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.textContent = "Could not refresh the calendar. Reload the page to check the booking.";
+      toastBox.replaceChildren(toast);
+      clearToastLater();
+      status.textContent = toast.textContent;
+    } finally {
+      submitting = false;
+      if (restoreFocus) calendar.focus({ preventScroll: true });
+    }
   }
 
-  document.querySelectorAll("[data-resubmit-url]").forEach((chip) => {
-    if (chip.classList.contains("sc-chip")) {
-      chip.addEventListener("keydown", (event) => {
-        if (event.key.toLowerCase() !== "m" || event.metaKey || event.ctrlKey || event.altKey) return;
-        event.preventDefault();
-        selectProposal(chip, chip);
+  function bindMoveControls() {
+    document.querySelectorAll("[data-resubmit-url]").forEach((chip) => {
+      if (chip.classList.contains("sc-chip")) {
+        chip.addEventListener("keydown", (event) => {
+          if (submitting || event.key.toLowerCase() !== "m" || event.metaKey || event.ctrlKey || event.altKey) return;
+          event.preventDefault();
+          selectProposal(chip, chip);
+        });
+      }
+      chip.addEventListener("dragstart", (event) => {
+        if (submitting) {
+          event.preventDefault();
+          return;
+        }
+        event.dataTransfer.setData("text/plain", chip.dataset.brand);
+        event.dataTransfer.effectAllowed = "move";
+        dragging = true;
+        selectProposal(chip);
       });
-    }
-    chip.addEventListener("dragstart", (event) => {
-      event.dataTransfer.setData("text/plain", chip.dataset.brand);
-      event.dataTransfer.effectAllowed = "move";
-      selectProposal(chip);
+      chip.addEventListener("dragend", () => {
+        dragging = false;
+        stopDragScroll();
+        if (!submitting) selectProposal(null);
+      });
     });
-    chip.addEventListener("dragend", () => selectProposal(null));
+  }
+  bindMoveControls();
+
+  document.addEventListener("dragover", (event) => {
+    if (!dragging || submitting) return;
+    dragPoint = { x: event.clientX, y: event.clientY };
+    if (!scrollFrame) scrollFrame = window.requestAnimationFrame(scrollCalendarAtEdge);
+  });
+  document.addEventListener("dragleave", (event) => {
+    if (!event.relatedTarget && (event.target === document.documentElement ||
+        event.clientX <= 0 || event.clientY <= 0 ||
+        event.clientX >= window.innerWidth || event.clientY >= window.innerHeight)) stopDragScroll();
   });
 
   calendar.addEventListener("dragover", (event) => {
-    const slot = proposal && event.target.closest(".drop-ready");
-    highlightSlot(slot || null);
-    if (!slot) return;
+    if (!dragging) return;
+    const slot = dropSlot(event.target);
+    highlightSlot(slot);
     event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
+    event.dataTransfer.dropEffect = slot ? "move" : "none";
   });
   calendar.addEventListener("dragleave", (event) => {
     if (hoveredSlot && !hoveredSlot.contains(event.relatedTarget)) highlightSlot(null);
   });
   calendar.addEventListener("drop", (event) => {
-    const slot = proposal && event.target.closest(".drop-ready");
+    const slot = dragging && dropSlot(document.elementFromPoint(event.clientX, event.clientY));
+    stopDragScroll();
     if (!slot) return;
     event.preventDefault();
     submitMove(slot);

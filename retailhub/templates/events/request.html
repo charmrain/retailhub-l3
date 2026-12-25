@@ -2,17 +2,18 @@
   <form class="booking-dialog-content" method="post" enctype="multipart/form-data">
     <header class="booking-dialog-header">
       <div>
-        <h2 id="booking-dialog-title">Request a Pop-up booking</h2>
+        <h2 id="booking-dialog-title">{% if editing_booking %}Edit Pop-up booking{% else %}Request a Pop-up booking{% endif %}</h2>
         <p>{{ unit }} · Week {{ week.week_number }} ({{ week.monday|date:"n/j" }}–{{ week_end|date:"n/j" }})</p>
       </div>
-      <a class="booking-dialog-close" href="{{ back_url }}" aria-label="Close booking request">×</a>
+      <a class="booking-dialog-close" href="{{ back_url }}" aria-label="{% if editing_booking %}Close booking edit{% else %}Close booking request{% endif %}">×</a>
     </header>
     <div class="booking-dialog-body">
       {% csrf_token %}
       {{ form.non_field_errors }}
+      {% if editing_booking %}{{ form.revision }}{{ form.revision.errors }}{% endif %}
       <div class="booking-fields">
         {% for field in form %}
-          {% if field.widget_type != "checkbox" and field.name != "notes" and field.name != "merchandise_file" %}
+          {% if not field.is_hidden and field.widget_type != "checkbox" and field.name != "notes" and field.name != "merchandise_file" %}
             <div class="booking-field{% if field.name == 'units' %} booking-field-wide{% endif %}">
               {{ field.label_tag }}{{ field }}
               {{ field.errors }}
@@ -21,8 +22,11 @@
         {% endfor %}
         <div class="booking-field booking-field-wide merchandise-upload">
           {{ form.merchandise_file.label_tag }}
+          {% if attachment_label %}
+            <p>Current file: <a href="{% url 'events:merchandise' editing_booking.pk %}">{{ attachment_label }}</a></p>
+          {% endif %}
           {{ form.merchandise_file }}
-          <small id="merchandise-upload-help">One Excel file (.xlsx or .xls), under 50 MB.</small>
+          <small id="merchandise-upload-help">One Excel file (.xlsx or .xls), under 50 MB.{% if attachment_label %} Leave blank to keep the current file.{% endif %}</small>
           {{ form.merchandise_file.errors }}
         </div>
         <fieldset class="booking-other booking-field-wide">
@@ -47,7 +51,7 @@
     </div>
     <footer class="booking-dialog-footer">
       <a class="btn" href="{{ back_url }}">Cancel</a>
-      <button class="btn primary" type="submit">Submit request</button>
+      <button class="btn primary" type="submit">{% if editing_booking %}Save changes{% else %}Submit request{% endif %}</button>
     </footer>
   </form>
 </dialog>

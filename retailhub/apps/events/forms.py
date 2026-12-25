@@ -1,7 +1,10 @@
+import json
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
+from django.core.signing import Signer
 
 from apps.stores.models import Store
 
@@ -64,7 +67,7 @@ class BookingForm(forms.ModelForm):
 
     def clean_merchandise_file(self):
         upload = self.cleaned_data["merchandise_file"]
-        if not upload:
+        if not isinstance(upload, UploadedFile):
             return upload
         if upload.size >= MERCHANDISE_MAX_BYTES:
             raise forms.ValidationError("The Excel file must be smaller than 50 MB.")
@@ -91,4 +94,27 @@ class BookingForm(forms.ModelForm):
         data = super().clean()
         if data.get("check_in") and data.get("check_out") and data["check_out"] <= data["check_in"]:
             self.add_error("check_out", "Check-out must be after check-in.")
+        return data
+
+
+class BookingEditForm(BookingForm):
+    revision = forms.CharField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields.pop("units")
+        for name in ("check_in", "check_out"):
+            self.fields[name].widget.format = "%Y-%m-%dT%H:%M:%S"
+            self.fields[name].widget.attrs["step"] = "1"
+        booking = self.instance
+        model_fields = [booking._meta.get_field(name) for name in self.fields if name != "revision"]
+        state = [booking.pk, booking.slot_key, booking.status, booking.contract_signed]
+        state.extend(field.value_to_string(booking) for field in model_fields)
+        self.revision = Signer(salt="events.booking_edit").signature(json.dumps(state))
+        self.initial["revision"] = self.revision
+
+    def clean(self):
+        data = super().clean()
+        if data.get("revision") and data["revision"] != self.revision:
+            self.add_error(None, "This booking changed while you were editing it. Reopen the edit form and try again.")
         return data

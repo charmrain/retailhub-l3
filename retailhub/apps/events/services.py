@@ -31,6 +31,19 @@ def ensure_units_available(week, units):
         raise SlotUnavailable("A selected unit is already booked this week.")
 
 
+def store_merchandise(booking, upload):
+    booking.merchandise_filename = upload.name
+    extension = Path(upload.name).suffix.lower()
+    booking.merchandise_file.save(f"{uuid4().hex}{extension}", upload, save=False)
+
+
+def delete_merchandise(storage, name):
+    try:
+        storage.delete(name)
+    except OSError:
+        logger.exception("Could not clean up a Pop-up merchandise file.")
+
+
 def submit(week, user, selection, fields, *, merchandise_file=None):
     units = UNIT_SELECTIONS[selection]
     booking = Booking(week=week, requested_by=user, **fields)
@@ -40,20 +53,40 @@ def submit(week, user, selection, fields, *, merchandise_file=None):
             BusinessCalendarWeek.objects.select_for_update().get(pk=week.pk)
             ensure_units_available(week, units)
             if merchandise_file:
-                booking.merchandise_filename = merchandise_file.name
-                extension = Path(merchandise_file.name).suffix.lower()
-                booking.merchandise_file.save(f"{uuid4().hex}{extension}", merchandise_file, save=False)
+                store_merchandise(booking, merchandise_file)
             booking.save(force_insert=True)
             BookingUnit.objects.bulk_create([BookingUnit(booking=booking, code=unit) for unit in units])
             booking_audit("popup_requested", booking, user)
     except Exception:
         if booking.merchandise_file:
-            try:
-                booking.merchandise_file.delete(save=False)
-            except OSError:
-                logger.exception("Could not clean up the merchandise file after booking submission failed.")
+            delete_merchandise(booking.merchandise_file.storage, booking.merchandise_file.name)
         raise
     return booking
+
+
+def update_details(booking, user, fields, *, upload=None, old_file=""):
+    """Save validated changes while the caller holds the booking row lock."""
+    if not fields:
+        return
+    storage = booking.merchandise_file.storage
+    new_file = None
+    try:
+        if upload:
+            store_merchandise(booking, upload)
+            new_file = booking.merchandise_file.name
+        booking.save(update_fields=[*fields, *(["merchandise_filename"] if upload else [])])
+        booking_audit("popup_edited", booking, user, fields=sorted(fields))
+    except Exception:
+        if new_file:
+            delete_merchandise(storage, new_file)
+        raise
+
+    if upload and old_file:
+        def remove_replaced_file():
+            if not Booking.objects.filter(merchandise_file=old_file).exists():
+                delete_merchandise(storage, old_file)
+
+        transaction.on_commit(remove_replaced_file, robust=True)
 
 
 @transaction.atomic
@@ -61,7 +94,7 @@ def move_booking(booking, user, week, unit, *, expected_slot="", expected_status
     previous_week = booking.week_id
     # Lock both weeks in the same order, including when two moves go in opposite directions.
     list(BusinessCalendarWeek.objects.select_for_update().filter(pk__in=(previous_week, week.pk)).order_by("pk"))
-    booking.refresh_from_db()
+    booking.refresh_from_db(from_queryset=Booking.objects.select_for_update())
     if booking.week_id != previous_week or (expected_slot and expected_slot != booking.slot_key):
         raise SlotUnavailable("This proposal has moved. Reload the calendar and try again.")
     if booking.status not in (Booking.Status.PENDING, Booking.Status.WAITLIST):
@@ -105,7 +138,7 @@ def move_booking(booking, user, week, unit, *, expected_slot="", expected_status
 @transaction.atomic
 def confirm(booking, user, expected_slot=None):
     week = BusinessCalendarWeek.objects.select_for_update().get(pk=booking.week_id)
-    booking.refresh_from_db()
+    booking.refresh_from_db(from_queryset=Booking.objects.select_for_update())
     if booking.week_id != week.pk or (expected_slot and expected_slot != booking.slot_key):
         raise SlotUnavailable("This booking moved. Review its new slot before confirming.")
     if booking.status == Booking.Status.CONFIRMED:
@@ -131,7 +164,7 @@ def confirm(booking, user, expected_slot=None):
 @transaction.atomic
 def set_signed(booking, user, signed):
     BusinessCalendarWeek.objects.select_for_update().get(pk=booking.week_id)
-    booking.refresh_from_db()
+    booking.refresh_from_db(from_queryset=Booking.objects.select_for_update())
     if booking.status != Booking.Status.CONFIRMED:
         raise SlotUnavailable("Only a confirmed request can have a signed contract.")
     if booking.contract_signed != signed:

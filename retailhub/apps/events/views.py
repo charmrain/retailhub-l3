@@ -5,6 +5,7 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -18,10 +19,10 @@ from apps.audit.events import record_event
 from apps.audit.models import AuditLog
 from apps.stores.models import BusinessCalendarWeek
 
-from .forms import BookingForm, BookingMoveForm
+from .forms import BookingEditForm, BookingForm, BookingMoveForm
 from .models import Booking, POPUP_VILLAGE, Unit
 from .portal import MAINTAIN_CARDS, portal_context
-from .services import SlotUnavailable, confirm, move_booking, set_signed, submit
+from .services import SlotUnavailable, confirm, move_booking, set_signed, submit, update_details
 
 
 TABS = ("Yi", "The Apartment", "Instore Events", "TMT Support", "AAR")
@@ -68,7 +69,7 @@ def calendar(request):
     return render(request, "events/calendar.html", calendar_context(request, selected))
 
 
-def can_move_booking(booking, user):
+def can_manage_booking(booking, user):
     return user.has_perm("events.approve_booking") or (
         booking.requested_by_id == user.pk and user.has_perm("events.add_booking")
     )
@@ -88,7 +89,7 @@ def calendar_context(request, selected):
     slots = {}
     for booking in bookings:
         booking.is_owned = (can_book or can_approve) and booking.requested_by_id == request.user.pk
-        booking.can_move = booking.status == Booking.Status.PENDING and can_move_booking(booking, request.user)
+        booking.can_move = booking.status == Booking.Status.PENDING and can_manage_booking(booking, request.user)
         booking.target_label = short_target(booking.sales_target)
         for unit in booking.units.all():
             slots.setdefault((booking.week_id, unit.code), []).append(booking)
@@ -110,7 +111,7 @@ def calendar_context(request, selected):
     waitlist = Booking.objects.filter(status=Booking.Status.WAITLIST).select_related("requested_by").prefetch_related("units")
     for booking in waitlist:
         booking.is_owned = (can_book or can_approve) and booking.requested_by_id == request.user.pk
-        booking.can_move = can_move_booking(booking, request.user)
+        booking.can_move = can_manage_booking(booking, request.user)
         label = short_target(booking.sales_target)
         booking.waitlist_target = f"RMB {label}" if label else "—"
     return {
@@ -179,6 +180,39 @@ def booking_detail(request, pk):
     return render(request, "events/calendar.html", {
         **calendar_context(request, booking.week_id),
         "booking": booking, "back_url": calendar_url(booking.week_id),
+        "can_edit_booking": can_manage_booking(booking, request.user),
+    })
+
+
+@calendar_access()
+@require_http_methods(["GET", "POST"])
+def edit_booking(request, pk):
+    saving = request.method == "POST"
+    with transaction.atomic():
+        bookings = Booking.objects.select_for_update() if saving else Booking.objects.all()
+        booking = get_object_or_404(bookings, pk=pk)
+        if not can_manage_booking(booking, request.user):
+            raise PermissionDenied
+        old_file = booking.merchandise_file.name
+        attachment_label = booking.merchandise_filename if old_file else ""
+        form = BookingEditForm(request.POST if saving else None, request.FILES if saving else None, instance=booking)
+        if saving and form.is_valid():
+            fields = [name for name in form.changed_data if name != "revision"]
+            try:
+                with transaction.atomic():
+                    update_details(booking, request.user, fields, upload=request.FILES.get("merchandise_file"), old_file=old_file)
+            except OSError:
+                logger.exception("Could not update a Pop-up booking.")
+                form.add_error("merchandise_file", "Could not save the Excel file. Select it again and retry.")
+            else:
+                messages.success(request, "Booking details saved.")
+                return redirect("events:detail", pk=pk)
+    week = booking.week
+    return render(request, "events/calendar.html", {
+        **calendar_context(request, booking.week_id),
+        "form": form, "week": week, "week_end": week.monday + timedelta(days=6),
+        "unit": booking.unit_label, "back_url": reverse("events:detail", args=[pk]),
+        "editing_booking": booking, "attachment_label": attachment_label,
     })
 
 
@@ -209,7 +243,7 @@ def merchandise_download(request, pk):
 @require_POST
 def resubmit_booking(request, pk):
     booking = get_object_or_404(Booking, pk=pk)
-    if not can_move_booking(booking, request.user):
+    if not can_manage_booking(booking, request.user):
         raise PermissionDenied
     form = BookingMoveForm(request.POST)
     if not form.is_valid():
@@ -229,9 +263,8 @@ def resubmit_booking(request, pk):
     except SlotUnavailable as error:
         messages.error(request, str(error))
     else:
-        if moved:
-            action = "resubmitted for approval" if was_waitlisted else "moved and is pending approval"
-            messages.success(request, f"{booking.brand} was {action}.")
+        if moved and was_waitlisted:
+            messages.success(request, f"{booking.brand} was resubmitted for approval.")
     return redirect(calendar_url(day))
 
 

@@ -280,6 +280,16 @@ button {
   color: white;
 }
 
+.btn.contract-unsigned {
+  background: #ead2ae;
+  border-color: #b98e60;
+  color: #56351b;
+}
+
+.btn.contract-unsigned:hover {
+  background: #e1c294;
+}
+
 .btn.primary:hover {
   background: #0e332a;
   color: white;
@@ -594,6 +604,7 @@ button {
 .sc-wrap {
   max-height: 72vh;
   overflow: auto;
+  overflow-anchor: none;
   border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--paper);
@@ -1532,6 +1543,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 
 .booking-dialog-footer {
   justify-content: flex-end;
+  flex-wrap: wrap;
   border-top: 1px solid var(--line);
 }
 

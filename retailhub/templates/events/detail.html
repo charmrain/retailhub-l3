@@ -44,6 +44,9 @@
     </div>
     <footer class="booking-dialog-footer">
       <a class="btn" href="{{ back_url }}">Close</a>
+      {% if can_edit_booking %}
+        <a class="btn{% if not can_approve %} primary{% endif %}" href="{% url 'events:edit' booking.pk %}">Edit booking</a>
+      {% endif %}
       {% if can_approve and booking.status == "tbc" %}
         <form method="post" action="{% url 'events:approve' booking.pk %}">
           {% csrf_token %}
@@ -53,7 +56,7 @@
       {% elif can_approve and booking.status == "confirmed" %}
         <form method="post" action="{% url 'events:contract' booking.pk %}">
           {% csrf_token %}
-          <button class="btn primary" type="submit" name="signed" value="{% if booking.contract_signed %}0{% else %}1{% endif %}">{% if booking.contract_signed %}Mark contract as unsigned{% else %}Mark contract as signed{% endif %}</button>
+          <button class="btn {% if booking.contract_signed %}contract-unsigned{% else %}primary{% endif %}" type="submit" name="signed" value="{% if booking.contract_signed %}0{% else %}1{% endif %}">{% if booking.contract_signed %}Mark contract as unsigned{% else %}Mark contract as signed{% endif %}</button>
         </form>
       {% endif %}
     </footer>

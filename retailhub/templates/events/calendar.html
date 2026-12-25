@@ -41,7 +41,7 @@
   </button>
 </div>
 {% if can_book or can_approve %}
-  <p class="pool-hint" id="booking-move-status" role="status" hidden></p>
+  <p class="sr-only" id="booking-move-status" role="status"></p>
   <form id="booking-move" method="post" hidden>
     {% csrf_token %}
     <input type="hidden" name="week">

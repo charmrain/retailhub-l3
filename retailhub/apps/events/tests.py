@@ -115,10 +115,14 @@ def test_booking_and_combined_approval_through_pages(client, scenario):
     assert "already booked" in response.context["form"].errors["units"][0]
 
     contract = reverse("events:contract", args=[lake.pk])
+    detail_url = reverse("events:detail", args=[lake.pk])
+    assert b'class="btn primary" type="submit" name="signed" value="1">Mark contract as signed' in client.get(detail_url).content
     assert client.post(contract, {"signed": "1"}).status_code == 302
     lake.refresh_from_db()
     assert lake.contract_signed
-    assert client.get(reverse("events:detail", args=[lake.pk])).status_code == 200
+    signed_detail = client.get(detail_url)
+    assert signed_detail.status_code == 200
+    assert b'class="btn contract-unsigned" type="submit" name="signed" value="0">Mark contract as unsigned' in signed_detail.content
     page = client.get(calendar)
     assert page.status_code == 200
     assert page.context["waitlist"].get().pk == outside.pk
@@ -237,7 +241,9 @@ def test_pending_moves_and_waitlist_ownership(client, scenario):
     occupied = client.post(route(own), target, follow=True)
     assert b"already booked" in occupied.content
     free = add_week(week, 2)
-    assert client.post(route(own), {**target, "week": free.pk.isoformat()}).status_code == 302
+    moved = client.post(route(own), {**target, "week": free.pk.isoformat()}, follow=True)
+    assert moved.status_code == 200
+    assert b"was moved and is pending approval" not in moved.content
     own.refresh_from_db()
     assert own.week_id == free.pk
     assert own.unit_label == "M5.1 + M5.2"
@@ -328,6 +334,76 @@ def test_merchandise_upload_is_attached_to_booking(client, scenario, settings, t
     assert client.get(download).status_code == 403
     client.logout()
     assert client.get(download).status_code == 302
+
+
+@pytest.mark.django_db
+def test_booking_edit_permissions_and_attachment(client, scenario, settings, tmp_path, django_capture_on_commit_callbacks):
+    settings.MEDIA_ROOT = tmp_path
+    booker, approver, week = scenario
+    other = get_user_model().objects.create_user("other_booker")
+    other.user_permissions.set(booker.user_permissions.all())
+    VillageAccess.objects.create(user=other, villages=[POPUP_VILLAGE])
+    workbook = Workbook()
+    workbook.active.append(["SKU", "Stock"])
+    stream = BytesIO()
+    workbook.save(stream)
+    contents = stream.getvalue()
+    booking = submit(week, booker, "M5.1+M5.2", {"brand": "Editable Brand"}, merchandise_file=SimpleUploadedFile("original.xlsx", contents))
+    original_file = booking.merchandise_file.path
+    detail_url = reverse("events:detail", args=[booking.pk])
+    edit_url = reverse("events:edit", args=[booking.pk])
+
+    client.force_login(booker)
+    assert b"Edit booking" in client.get(detail_url).content
+    edit_page = client.get(edit_url)
+    assert b"Edit Pop-up booking" in edit_page.content
+    assert b"original.xlsx" in edit_page.content
+    assert "units" not in edit_page.context["form"].fields
+    owner_data = {
+        "revision": edit_page.context["form"]["revision"].value(), "brand": "Editable Brand",
+        "notes": "Missing information added", "footfall_target": "120",
+        "check_in": f"{week.pk.isoformat()}T09:30",
+        "units": "M1.2", "status": "confirmed", "requested_by": other.pk,
+    }
+
+    client.force_login(other)
+    assert b"Edit booking" not in client.get(detail_url).content
+    assert client.get(edit_url).status_code == 403
+    assert client.post(edit_url, owner_data).status_code == 403
+
+    client.force_login(booker)
+    assert client.post(edit_url, owner_data).url == detail_url
+    booking.refresh_from_db()
+    assert booking.notes == "Missing information added" and booking.footfall_target == 120
+    assert booking.week_id == week.pk and booking.unit_label == "M5.1 + M5.2"
+    assert booking.requested_by_id == booker.pk and booking.status == Booking.Status.PENDING
+    assert booking.merchandise_file.path == original_file
+    assert b"value=\"" + f"{week.pk.isoformat()}T09:30:00".encode() + b"\"" in client.get(edit_url).content
+    stale = client.post(edit_url, {**owner_data, "notes": "Stale edit"})
+    assert b"This booking changed while you were editing it" in stale.content
+    booking.refresh_from_db()
+    assert booking.notes == "Missing information added"
+
+    confirm(booking, approver)
+    client.force_login(approver)
+    assert client.post(reverse("events:contract", args=[booking.pk]), {"signed": "1"}).status_code == 302
+    assert b"Edit booking" in client.get(detail_url).content
+    revision = client.get(edit_url).context["form"]["revision"].value()
+    approver_data = {**owner_data, "revision": revision, "notes": "Approver update"}
+    invalid = client.post(edit_url, {**approver_data, "merchandise_file": SimpleUploadedFile("incorrect.xlsx", b"bad file")})
+    assert "merchandise_file" in invalid.context["form"].errors
+    booking.refresh_from_db()
+    assert booking.merchandise_file.path == original_file
+    with django_capture_on_commit_callbacks(execute=True):
+        saved = client.post(edit_url, {**approver_data, "merchandise_file": SimpleUploadedFile("replacement.xlsx", contents)})
+    assert saved.url == detail_url
+    booking.refresh_from_db()
+    assert booking.contract_signed and booking.status == Booking.Status.CONFIRMED
+    assert booking.notes == "Approver update" and booking.requested_by_id == booker.pk
+    assert booking.merchandise_filename == "replacement.xlsx"
+    assert not (tmp_path / original_file).exists()
+    assert (tmp_path / booking.merchandise_file.name).read_bytes() == contents
+    assert AuditLog.objects.filter(event_type="popup_edited", object_id=booking.pk).count() == 2
 
 
 @pytest.mark.django_db
