@@ -36,11 +36,25 @@
     <span><span class="sc-combo">A + B</span>Combined units</span>
     <span class="meta">Click <b>+</b> to add · click to open</span>
   </div>
-  <a class="btn" href="{% url 'events:download' %}">
-    {% include "events/icon.html" with icon="download" only %}Download
-  </a>
+  <div class="calendar-tools">
+    {% if history_years %}
+      <form class="calendar-history" method="get" action="{% url 'events:calendar' %}">
+        <label for="calendar-year">Calendar history</label>
+        <select id="calendar-year" name="year">
+          <option value="">Current calendar</option>
+          {% for year in history_years %}
+            <option value="{{ year }}"{% if year == history_year %} selected{% endif %}>{{ year }}</option>
+          {% endfor %}
+        </select>
+        <noscript><button class="btn" type="submit">Show</button></noscript>
+      </form>
+    {% endif %}
+    <a class="btn" href="{% url 'events:download' %}">
+      {% include "events/icon.html" with icon="download" only %}Download
+    </a>
+  </div>
 </div>
-{% if can_book or can_approve %}
+{% if not history_year %}{% if can_book or can_approve %}
   <p class="sr-only" id="booking-move-status" role="status"></p>
   <form id="booking-move" method="post" hidden>
     {% csrf_token %}
@@ -49,8 +63,9 @@
     <input type="hidden" name="source_slot">
     <input type="hidden" name="source_status">
   </form>
-{% endif %}
-<div class="sc-layout">
+{% endif %}{% endif %}
+{% if history_year %}<p class="meta">Showing {{ history_year }} with eight weeks from each adjacent year.</p>{% endif %}
+<div class="sc-layout{% if history_year %} calendar-history-layout{% endif %}">
   <div class="sc-wrap" tabindex="0" role="region" aria-label="Pop-up units by week">
     <table class="sc-table g-popup">
       <thead><tr>
@@ -59,37 +74,42 @@
       </tr></thead>
       <tbody>
         {% for row in rows %}
-          <tr id="{{ row.week.monday|date:'Y-m-d' }}"{% if row.week.monday == current %} class="sc-now"{% endif %}>
+          <tr id="{{ row.week.monday|date:'Y-m-d' }}" class="{% if row.week.monday == current %}sc-now{% endif %}{% if history_year and row.week.week_year != history_year %} history-adjacent{% endif %}"{% if row.week.monday == history_start %} data-history-start{% endif %}>
             <td class="sc-wk">
-              <b>Week {{ row.week.week_number }}</b>
+              <b>Week {{ row.week.week_number }}{% if history_year %} · {{ row.week.week_year }}{% endif %}</b>
               <span>{{ row.week.monday|date:"n/j" }}–{{ row.ends|date:"n/j" }}</span>
               {% if row.week.monday == current %}<em>This week</em>{% endif %}
             </td>
             {% for cell in row.cells %}
-              <td class="sc-cell{% if cell.locked %} locked{% endif %}{% if row.week.monday < current %} past{% endif %}{% if cell.span > 1 %} span{% endif %}"{% if cell.span > 1 %} colspan="{{ cell.span }}"{% endif %}{% if not cell.locked and row.week.monday >= current %}{% if can_book or can_approve %} data-slot-unit="{{ cell.unit }}"{% endif %}{% endif %}>
-                {% if not cell.locked and can_book and row.week.monday >= current %}
+              <td class="sc-cell{% if cell.locked %} locked{% endif %}{% if row.week.monday < current %} past{% endif %}{% if cell.span > 1 %} span{% endif %}"{% if cell.span > 1 %} colspan="{{ cell.span }}"{% endif %}{% if not history_year and not cell.locked and row.week.monday >= current %}{% if can_book or can_approve %} data-slot-unit="{{ cell.unit }}"{% endif %}{% endif %}>
+                {% if not history_year and not cell.locked and can_book and row.week.monday >= current %}
                   <a class="sc-plus" href="{% url 'events:request' row.week.monday|date:'Y-m-d' cell.unit %}"
                     aria-label="Request {{ cell.unit }} for week {{ row.week.week_number }}" title="Request a Pop-up booking">+</a>
                 {% endif %}
-                {% if not can_book and can_approve and not cell.locked and row.week.monday >= current %}
+                {% if not history_year and not can_book and can_approve and not cell.locked and row.week.monday >= current %}
                   <button class="sc-plus move-only" type="button" aria-label="Move here to {{ cell.unit }} for week {{ row.week.week_number }}">+</button>
                 {% endif %}
                 {% for booking in cell.bookings %}
-                  <a class="sc-chip {% if booking.status == 'confirmed' %}conf{% else %}tbc{% endif %}{% if booking.contract_signed %} has-sign{% endif %}{% if booking.is_owned %} is-owned{% endif %}"
-                    href="{% url 'events:detail' booking.pk %}"
+                  <a class="sc-chip {% if booking.status == 'confirmed' %}conf{% else %}{{ booking.status }}{% endif %}{% if booking.contract_signed %} has-sign{% endif %}{% if booking.is_owned %} is-owned{% endif %}"
+                    href="{% url 'events:detail' booking.pk %}{% if history_year %}?year={{ history_year }}{% endif %}"
                     {% if booking.units.all|length > 1 %}data-combined-booking="{{ booking.pk }}"{% endif %}
-                    draggable="{% if booking.can_move %}true{% else %}false{% endif %}"
-                    {% if booking.can_move %}aria-keyshortcuts="M" {% include "events/move_attrs.html" %}{% endif %}
+                    draggable="{% if booking.can_move and not history_year %}true{% else %}false{% endif %}"
+                    {% if booking.can_move and not history_year %}aria-keyshortcuts="M" {% include "events/move_attrs.html" %}{% endif %}
                     title="{{ booking.get_status_display }}{% if booking.contract_signed %} · Contract signed back{% elif booking.can_move %} · Drag to move or press M{% endif %}">
                     {% if booking.contract_signed %}<span class="sg-tag">Signed</span>{% endif %}
-                    {% if can_approve and not booking.merchandise_file %}<span class="mc-flag" title="Merchandise list not provided yet">Merch</span>{% endif %}
+                    {% if can_approve and not booking.merchandise_file and booking.status != "historical" and booking.status != "conflict" %}<span class="mc-flag" title="Merchandise list not provided yet">Merch</span>{% endif %}
                     <span class="sc-b">
                       {% if booking.status == "confirmed" %}<span class="sc-lock">{% include "events/icon.html" with icon="lock" only %}</span>{% endif %}
                       {{ booking.brand }}
                       {% if booking.target_label %}<i class="sc-t">{{ booking.target_label }}</i>{% endif %}
                     </span>
                     {% if booking.units.all|length > 1 %}<span class="sc-combo">{{ booking.unit_label }}</span>{% endif %}
-                    <span class="booking-owner">Requested by {{ booking.requested_by.get_full_name|default:booking.requested_by.username }}</span>
+                    {% if booking.status == "conflict" %}<span class="sc-combo">Workbook conflict</span>{% endif %}
+                    {% if booking.import_key %}
+                      <span class="booking-owner">{{ booking.import_data.manager|default:"Retail manager not recorded" }}</span>
+                    {% else %}
+                      <span class="booking-owner">Requested by {{ booking.requested_by.get_full_name|default:booking.requested_by.username }}</span>
+                    {% endif %}
                   </a>
                 {% endfor %}
               </td>
@@ -101,7 +121,7 @@
       </tbody>
     </table>
   </div>
-  <aside class="sc-pool">
+  {% if not history_year %}<aside class="sc-pool">
     <div class="pool-h"><b>Waitlist</b><span class="pool-n">{{ waitlist|length }}</span></div>
     <p class="pool-hint">Brands not selected for their slot.{% if can_approve and waitlist %} Drag a proposal to an available slot to request it again.{% elif can_book and waitlist %} Drag your own proposals to request them again.{% endif %}</p>
     <div class="pool-list">
@@ -119,8 +139,19 @@
         <div class="pool-empty">No brands waiting.</div>
       {% endfor %}
     </div>
-  </aside>
+  </aside>{% endif %}
 </div>
+{% if history_year and other_history %}
+  <section class="history-other">
+    <h2>Other venues and dates to confirm</h2>
+    <ul>
+      {% for booking in other_history %}
+        <li><a href="{% url 'events:detail' booking.pk %}?year={{ history_year }}">{{ booking.brand }}</a>
+          · {{ booking.import_data.venue }}{% if booking.import_data.date_review %} · Dates need confirmation{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
 {% if form %}{% include "events/request.html" %}{% endif %}
 {% if booking %}{% include "events/detail.html" %}{% endif %}
 {% if export_form %}{% include "events/download.html" %}{% endif %}

@@ -9,7 +9,7 @@ from apps.audit.events import record_event
 from apps.audit.models import AuditLog
 from apps.stores.models import BusinessCalendarWeek
 
-from .models import Booking, BookingUnit, UNIT_SELECTIONS, Unit
+from .models import Booking, BookingUnit, UNIT_SELECTIONS, Unit, occupying_weeks
 
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ def booking_audit(action, booking, user, **detail):
 
 
 def ensure_units_available(week, units):
-    if Booking.objects.filter(week=week, status=Booking.Status.CONFIRMED, units__code__in=units).exists():
+    if Booking.objects.filter(occupying_weeks(week.pk, week.pk), status=Booking.Status.CONFIRMED, units__code__in=units).exists():
         raise SlotUnavailable("A selected unit is already booked this week.")
 
 
@@ -146,7 +146,9 @@ def confirm(booking, user, expected_slot=None):
     if booking.status != Booking.Status.PENDING:
         raise SlotUnavailable("Only a TBC request can be confirmed.")
     units = booking.units.values("code")
-    overlaps = Booking.objects.filter(week_id=booking.week_id, units__code__in=units).exclude(pk=booking.pk)
+    overlaps = Booking.objects.filter(
+        occupying_weeks(booking.week_id, booking.week_id), units__code__in=units,
+    ).exclude(pk=booking.pk)
     if overlaps.filter(status=Booking.Status.CONFIRMED).exists():
         raise SlotUnavailable("A requested unit is already booked this week.")
     reviewed_at = timezone.now()

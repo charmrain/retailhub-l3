@@ -1,8 +1,13 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 
 POPUP_VILLAGE = "SZV"
+
+
+def occupying_weeks(first, last):
+    return Q(week_id__lte=last) & (Q(last_week__gte=first) | Q(last_week__isnull=True, week_id__gte=first))
 
 
 class Unit(models.TextChoices):
@@ -22,8 +27,13 @@ class Booking(models.Model):
         PENDING = "tbc", "TBC"
         CONFIRMED = "confirmed", "Confirmed"
         WAITLIST = "waitlist", "Waitlist"
+        HISTORICAL = "historical", "Historical"
+        IMPORT_CONFLICT = "conflict", "Workbook conflict"
 
     week = models.ForeignKey("stores.BusinessCalendarWeek", on_delete=models.PROTECT)
+    last_week = models.DateField(null=True, blank=True)
+    import_key = models.CharField(max_length=80, null=True, blank=True, unique=True)
+    import_data = models.JSONField(default=dict, blank=True)
     brand = models.CharField(max_length=200)
     lease_id = models.CharField(max_length=32, blank=True)
     status = models.CharField(max_length=12, choices=Status, default=Status.PENDING)
@@ -56,6 +66,10 @@ class Booking(models.Model):
     @property
     def unit_label(self):
         return " + ".join(sorted(unit.code for unit in self.units.all()))
+
+    @property
+    def venue_label(self):
+        return self.unit_label or self.import_data.get("venue", "")
 
     @property
     def slot_key(self):

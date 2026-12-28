@@ -147,6 +147,78 @@ def add_week(week, offset):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("prefer_workbook", [False, True])
+def test_import_workbook_preserves_live_slots_and_shows_history(client, scenario, tmp_path, prefer_workbook):
+    booker, approver, _ = scenario
+    occupied_date = date(2027, 1, 25)
+    occupied_week, _ = BusinessCalendarWeek.objects.get_or_create(
+        monday=occupied_date, defaults={"week_year": 2027, "week_number": 5},
+    )
+    original = submit(occupied_week, booker, "M5.1", {"brand": "Already confirmed"})
+    confirm(original, approver)
+    Booking.objects.filter(pk=original.pk).update(contract_signed=True)
+    workbook = Workbook()
+    workbook.remove(workbook.active)
+    headers = ["Brand name", "Units", "Retail Manager", "Actual Sales", "Check in", "Check out", "Status"]
+    for year, rows in {
+        2025: [("Historic 2025", "M5.1", "Manager A", 1200, "12/23 6am", "12/29 11pm", None)],
+        2026: [
+            ("Historic 2026", "M5.2", "Manager B", 2300, "12/15 6am", "12/21 11pm", None),
+            ("Other historical venue", "Yi Space", "Manager B", 3200, "12/15 6am", "12/21 11pm", None),
+            ("Unclear dates", "M1.2", "Manager B", 700, "12/20 6am", "1/26 11pm", None),
+        ],
+        2027: [
+            ("Two-week 2027", "M5.1 & M5.2", "Manager C", None, datetime(2027, 1, 12), datetime(2027, 1, 25), "confirmed"),
+            ("Workbook clash", "M5.1", "Manager C", None, datetime(2027, 1, 26), datetime(2027, 2, 1), "confirmed"),
+        ],
+    }.items():
+        sheet = workbook.create_sheet(f"{year} Calendar")
+        sheet.append(headers)
+        for row in rows:
+            sheet.append(row)
+    path = tmp_path / "calendar.xlsx"
+    workbook.save(path)
+    call_command("import_popup_workbook", path, prefer_workbook=prefer_workbook)
+    assert Booking.objects.count() == 1
+    original.refresh_from_db()
+    assert original.status == Booking.Status.CONFIRMED
+    call_command("import_popup_workbook", path, apply=True, prefer_workbook=prefer_workbook)
+    call_command("import_popup_workbook", path, apply=True, prefer_workbook=prefer_workbook)
+    assert Booking.objects.count() == 7
+    original.refresh_from_db()
+    clash = Booking.objects.get(brand="Workbook clash")
+    if prefer_workbook:
+        assert original.status == Booking.Status.WAITLIST
+        assert original.requested_by == booker
+        assert not original.contract_signed
+        assert clash.status == Booking.Status.CONFIRMED
+        audit = AuditLog.objects.get(event_type="popup_waitlisted_by_workbook", object_id=original.pk)
+        assert audit.detail["previous_status"] == Booking.Status.CONFIRMED
+        assert audit.detail["previously_signed"] is True
+    else:
+        assert original.status == Booking.Status.CONFIRMED
+        assert original.contract_signed
+        assert clash.status == Booking.Status.IMPORT_CONFLICT
+    two_week = Booking.objects.get(brand="Two-week 2027")
+    assert two_week.last_week == date(2027, 1, 18)
+    second_week = BusinessCalendarWeek.objects.get(pk=two_week.last_week)
+    with pytest.raises(SlotUnavailable, match="already booked"):
+        submit(second_week, booker, "M5.2", {"brand": "Overlap in second week"})
+
+    client.force_login(approver)
+    page = client.get(reverse("events:calendar"), {"year": "2026"})
+    rows = page.context["rows"]
+    assert sum(r["week"].week_year == 2025 for r in rows) == 8
+    assert sum(r["week"].week_year == 2027 for r in rows) == 8
+    assert b"Historic 2025" in page.content and b"Two-week 2027" in page.content
+    assert page.content.count(b"Two-week 2027") == 2
+    assert b"Other historical venue" in page.content and b"Dates need confirmation" in page.content
+    historic = Booking.objects.get(brand="Historic 2026")
+    assert historic.import_data["actual_sales"] == 2300
+    assert client.get(reverse("events:edit", args=[historic.pk])).status_code == 403
+
+
+@pytest.mark.django_db
 def test_download_calendar_filters_and_optional_waitlist(client, scenario):
     booker, approver, week = scenario
     following = add_week(week, 1)

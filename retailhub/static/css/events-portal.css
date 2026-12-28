@@ -768,6 +768,46 @@ button {
   color: #fff;
 }
 
+.sc-chip.historical {
+  background: #edf2ef;
+  border: 1.5px solid #a7b8ad;
+  color: var(--green);
+}
+
+.sc-chip.conflict {
+  background: #fff4e0;
+  border: 1.5px dashed #b37935;
+  color: #6b4a1c;
+}
+
+.calendar-tools,
+.calendar-history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendar-history select {
+  color: var(--green);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--paper);
+  padding: 7px 10px;
+}
+
+.sc-layout.calendar-history-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sc-table tr.history-adjacent .sc-wk {
+  background: #e5eee9;
+}
+
+.history-other {
+  margin-top: 20px;
+}
+
 .sc-chip.tbc.is-owned {
   background: #f5e5c7;
 }

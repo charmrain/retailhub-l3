@@ -34,6 +34,9 @@ document.querySelectorAll("[data-unavailable]").forEach((control) => {
 if (toastBox.children.length) clearToastLater();
 
 const calendar = document.querySelector(".sc-wrap");
+document.querySelector("#calendar-year")?.addEventListener("change", (event) => {
+  event.target.form.requestSubmit();
+});
 function bindCombinedHighlights() {
   const combinedBookings = new Map();
   calendar?.querySelectorAll("[data-combined-booking]").forEach((chip) => {
@@ -62,7 +65,8 @@ bindCombinedHighlights();
 
 const bookingDialog = document.querySelector(".booking-dialog");
 const selectedWeekId = bookingDialog ? new URL(bookingDialog.dataset.returnUrl, location.href).hash.slice(1) : "";
-const visibleWeek = document.getElementById(selectedWeekId) || document.querySelector(".sc-now");
+const visibleWeek = document.getElementById(selectedWeekId) || document.querySelector("[data-history-start]") ||
+  document.querySelector(".sc-now");
 if (calendar && visibleWeek && !location.hash) {
   const header = calendar.querySelector("thead");
   const offset = visibleWeek.getBoundingClientRect().top - calendar.getBoundingClientRect().top;

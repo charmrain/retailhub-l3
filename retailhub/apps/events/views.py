@@ -22,7 +22,7 @@ from apps.stores.models import BusinessCalendarWeek
 
 from .excel import XLSX, booking_workbook
 from .forms import BookingEditForm, BookingExportForm, BookingForm, BookingMoveForm
-from .models import Booking, BookingUnit, POPUP_VILLAGE, Unit
+from .models import Booking, BookingUnit, POPUP_VILLAGE, Unit, occupying_weeks
 from .portal import MAINTAIN_CARDS, portal_context
 from .services import SlotUnavailable, confirm, move_booking, set_signed, submit, update_details
 
@@ -79,7 +79,7 @@ def export_bookings(filters):
         statuses.append(Booking.Status.WAITLIST)
     matching_units = BookingUnit.objects.filter(booking_id=OuterRef("pk"), code__in=filters["venues"])
     return Booking.objects.filter(
-        Exists(matching_units), week__monday__range=(filters["from_week"], filters["to_week"]), status__in=statuses,
+        occupying_weeks(filters["from_week"], filters["to_week"]), Exists(matching_units), status__in=statuses,
     )
 
 
@@ -142,6 +142,8 @@ def download_calendar(request):
 
 
 def can_manage_booking(booking, user):
+    if booking.status in (Booking.Status.HISTORICAL, Booking.Status.IMPORT_CONFLICT):
+        return False
     return user.has_perm("events.approve_booking") or (
         booking.requested_by_id == user.pk and user.has_perm("events.add_booking")
     )
@@ -156,15 +158,37 @@ def calendar_context(request, selected):
     if selected:
         start = min(start, selected)
     weeks = list(BusinessCalendarWeek.objects.filter(monday__gte=start).order_by("monday"))
-    bookings = (Booking.objects.filter(week__in=weeks).exclude(status=Booking.Status.WAITLIST)
+    history_years = sorted(set(Booking.objects.filter(status=Booking.Status.HISTORICAL)
+                               .values_list("import_data__year", flat=True)))
+    history_year = next((year for year in history_years if str(year) == request.GET.get("year")), None)
+    history_start = None
+    if history_year is not None:
+        core = BusinessCalendarWeek.objects.filter(week_year=history_year).order_by("monday")
+        history_start = core.first().pk
+        weeks = list(BusinessCalendarWeek.objects.filter(
+            monday__range=(history_start - timedelta(weeks=8), core.last().pk + timedelta(weeks=8)),
+        ).order_by("monday"))
+    bookings = (Booking.objects.filter(occupying_weeks(weeks[0].pk, weeks[-1].pk)) if weeks else Booking.objects.none())
+    if history_year is None:
+        bookings = bookings.exclude(status=Booking.Status.HISTORICAL)
+    bookings = (bookings.exclude(status=Booking.Status.WAITLIST)
                 .select_related("requested_by").prefetch_related("units"))
     slots = {}
+    other_history = []
     for booking in bookings:
         booking.is_owned = (can_book or can_approve) and booking.requested_by_id == request.user.pk
         booking.can_move = booking.status == Booking.Status.PENDING and can_manage_booking(booking, request.user)
         booking.target_label = short_target(booking.sales_target)
-        for unit in booking.units.all():
-            slots.setdefault((booking.week_id, unit.code), []).append(booking)
+        units = [unit.code for unit in booking.units.all()]
+        if not units or booking.import_data.get("date_review"):
+            other_history.append(booking)
+            continue
+        monday = max(weeks[0].pk, booking.week_id)
+        last = min(weeks[-1].pk, booking.last_week or booking.week_id)
+        while monday <= last:
+            for unit in units:
+                slots.setdefault((monday, unit), []).append(booking)
+            monday += timedelta(weeks=1)
     rows = []
     for week in weeks:
         cells = []
@@ -173,7 +197,8 @@ def calendar_context(request, selected):
             items = slots.get((week.monday, unit), [])
             confirmed = next((item for item in items if item.status == Booking.Status.CONFIRMED), None)
             span = 1
-            if unit == Unit.M51 and confirmed and len(confirmed.units.all()) == 2:
+            if (unit == Unit.M51 and confirmed and len(confirmed.units.all()) == 2
+                    and slots.get((week.monday, Unit.M52)) == [confirmed]):
                 span = 2
                 next(units)  # A confirmed M5.1 + M5.2 booking occupies both adjacent columns.
             cells.append({
@@ -181,6 +206,8 @@ def calendar_context(request, selected):
             })
         rows.append({"week": week, "ends": week.monday + timedelta(days=6), "cells": cells})
     waitlist = Booking.objects.filter(status=Booking.Status.WAITLIST).select_related("requested_by").prefetch_related("units")
+    if history_year is not None:
+        waitlist = waitlist.none()
     for booking in waitlist:
         booking.is_owned = (can_book or can_approve) and booking.requested_by_id == request.user.pk
         booking.can_move = can_manage_booking(booking, request.user)
@@ -190,6 +217,8 @@ def calendar_context(request, selected):
         **portal_context(request, "maintain", show_maintain=True),
         "tabs": TABS, "units": Unit.values, "rows": rows, "current": current,
         "waitlist": waitlist, "can_book": can_book, "can_approve": can_approve,
+        "history_years": history_years, "history_year": history_year, "history_start": history_start,
+        "other_history": other_history,
     }
 
 
@@ -249,9 +278,13 @@ def booking_detail(request, pk):
     booking = get_object_or_404(
         Booking.objects.select_related("week", "requested_by", "reviewed_by").prefetch_related("units"), pk=pk,
     )
+    context = calendar_context(request, booking.week_id)
+    back_url = calendar_url(booking.week_id)
+    if context["history_year"] is not None:
+        back_url = f"{reverse('events:calendar')}?year={context['history_year']}#{booking.week_id.isoformat()}"
     return render(request, "events/calendar.html", {
-        **calendar_context(request, booking.week_id),
-        "booking": booking, "back_url": calendar_url(booking.week_id),
+        **context,
+        "booking": booking, "back_url": back_url,
         "can_edit_booking": can_manage_booking(booking, request.user),
     })
 

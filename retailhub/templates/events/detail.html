@@ -3,7 +3,7 @@
     <header class="booking-dialog-header">
       <div>
         <h2 id="booking-dialog-title">{{ booking.brand }}</h2>
-        <p>{{ booking.unit_label }} · Week {{ booking.week.week_number }} · {{ booking.week_id|date:"M j, Y" }}</p>
+        <p>{{ booking.venue_label }} · Week {{ booking.week.week_number }} · {{ booking.week_id|date:"M j, Y" }}{% if booking.last_week %} to {{ booking.last_week|date:"M j, Y" }} (week starting){% endif %}</p>
       </div>
       <a class="booking-dialog-close" href="{{ back_url }}" aria-label="Close booking details" autofocus>×</a>
     </header>
@@ -12,7 +12,15 @@
       <span class="booking-status booking-status-{{ booking.status }}">{{ booking.get_status_display }}</span>
       {% if booking.contract_signed %}<span class="sg-tag">Contract signed</span>{% endif %}
       <dl class="booking-fields booking-summary">
-      <div><dt>Requested by</dt><dd>{{ booking.requested_by.get_full_name|default:booking.requested_by.username }}</dd></div>
+      {% if booking.import_key %}
+        <div><dt>Retail manager</dt><dd>{{ booking.import_data.manager|default:"—" }}</dd></div>
+        <div><dt>Workbook source</dt><dd>{{ booking.import_data.year }} Calendar · Row {{ booking.import_data.row }}</dd></div>
+        {% if booking.import_data.actual_sales != None %}<div><dt>Actual sales (RMB)</dt><dd>{{ booking.import_data.actual_sales }}</dd></div>{% endif %}
+        {% if booking.import_data.date_review %}<div><dt>Dates need confirmation</dt><dd>{{ booking.import_data.raw_check_in }} to {{ booking.import_data.raw_check_out }}</dd></div>{% endif %}
+        {% if booking.import_data.comment %}<div><dt>Workbook notes</dt><dd>{{ booking.import_data.comment }}</dd></div>{% endif %}
+      {% else %}
+        <div><dt>Requested by</dt><dd>{{ booking.requested_by.get_full_name|default:booking.requested_by.username }}</dd></div>
+      {% endif %}
       <div><dt>Lease ID</dt><dd>{{ booking.lease_id|default:"—" }}</dd></div>
       {% if booking.reviewed_by %}<div><dt>Reviewed by</dt><dd>{{ booking.reviewed_by.get_full_name|default:booking.reviewed_by.username }}</dd></div>{% endif %}
       <div><dt>Sales target (RMB)</dt><dd>{{ booking.sales_target|default_if_none:"—" }}</dd></div>
@@ -20,7 +28,7 @@
       <div><dt>Total stock</dt><dd>{{ booking.stock|default_if_none:"—" }}</dd></div>
       <div><dt>Stock value after discount (RMB)</dt><dd>{{ booking.stock_value|default_if_none:"—" }}</dd></div>
       <div><dt>Discount range</dt><dd>{{ booking.discount_range|default:"—" }}</dd></div>
-      <div><dt>Average discount (%)</dt><dd>{{ booking.average_discount|default_if_none:"—" }}</dd></div>
+      <div><dt>Average discount (%)</dt><dd>{% if booking.import_data.average_discount_text %}{{ booking.import_data.average_discount_text }}{% else %}{{ booking.average_discount|default_if_none:"—" }}{% endif %}</dd></div>
       <div><dt>Check-in</dt><dd>{{ booking.check_in|default_if_none:"—" }}</dd></div>
       <div><dt>Check-out</dt><dd>{{ booking.check_out|default_if_none:"—" }}</dd></div>
       <div>

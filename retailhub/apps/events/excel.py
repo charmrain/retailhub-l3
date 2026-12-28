@@ -36,12 +36,13 @@ def excel_time(value):
 
 def booking_row(booking):
     start = booking.week_id
-    end = start + timedelta(days=6)
+    end = (booking.last_week or start) + timedelta(days=6)
     user = booking.requested_by
     return (
         f"Week {booking.week.week_number} {booking.week.week_year}",
         f"{start.month}/{start.day}–{end.month}/{end.day}",
-        booking.unit_label, booking.brand, booking.lease_id, user.get_full_name() or user.username,
+        booking.unit_label, booking.brand, booking.lease_id,
+        booking.import_data.get("manager") if booking.import_key else user.get_full_name() or user.username,
         booking.get_status_display(),
         ("Yes" if booking.contract_signed else "No") if booking.status == Booking.Status.CONFIRMED else None,
         booking.sales_target, booking.footfall_target, booking.stock, booking.stock_value,
