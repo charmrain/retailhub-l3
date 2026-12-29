@@ -70,6 +70,13 @@ def test_only_explicitly_authorized_superuser_can_delete_approved_booking(client
     list_url = reverse("admin:events_booking_changelist")
     delete_url = reverse("admin:events_booking_delete", args=[booking.pk])
     change_url = reverse("admin:events_booking_change", args=[booking.pk])
+    detail_url = reverse("events:detail", args=[booking.pk])
+    for user in (booker, approver, other_admin):
+        client.force_login(user)
+        detail = client.get(detail_url)
+        assert detail.status_code == 200
+        assert b"Delete booking" not in detail.content
+
     for user in (approver, other_admin):
         client.force_login(user)
         assert list_url.encode() not in client.get(reverse("admin:index")).content
@@ -78,6 +85,9 @@ def test_only_explicitly_authorized_superuser_can_delete_approved_booking(client
         assert Booking.objects.filter(pk=booking.pk).exists()
 
     client.force_login(authorized)
+    detail = client.get(detail_url)
+    assert detail.status_code == 200
+    assert f'href="{delete_url}">Delete booking</a>'.encode() in detail.content
     assert list_url.encode() in client.get(reverse("admin:index")).content
     details = client.get(change_url)
     assert details.status_code == 200

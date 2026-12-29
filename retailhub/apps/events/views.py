@@ -20,6 +20,7 @@ from apps.audit.events import AuditWriteError, record_event
 from apps.audit.models import AuditLog
 from apps.stores.models import BusinessCalendarWeek
 
+from .admin import can_delete_bookings
 from .excel import XLSX, booking_workbook
 from .forms import BookingEditForm, BookingExportForm, BookingForm, BookingMoveForm
 from .models import Booking, BookingUnit, POPUP_VILLAGE, Unit, occupying_weeks
@@ -286,6 +287,7 @@ def booking_detail(request, pk):
         **context,
         "booking": booking, "back_url": back_url,
         "can_edit_booking": can_manage_booking(booking, request.user),
+        "can_delete_booking": can_delete_bookings(request.user),
     })
 
 

@@ -52,6 +52,9 @@
     </div>
     <footer class="booking-dialog-footer">
       <a class="btn" href="{{ back_url }}">Close</a>
+      {% if can_delete_booking %}
+        <a class="btn danger" href="{% url 'admin:events_booking_delete' booking.pk %}">Delete booking</a>
+      {% endif %}
       {% if can_edit_booking %}
         <a class="btn{% if not can_approve %} primary{% endif %}" href="{% url 'events:edit' booking.pk %}">Edit booking</a>
       {% endif %}
