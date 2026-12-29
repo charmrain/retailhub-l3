@@ -73,7 +73,8 @@ def calendar(request):
 
 
 def export_bookings(filters):
-    statuses = [Booking.Status.CONFIRMED]
+    # Archived bookings were confirmed, but keep their Historical label in the workbook.
+    statuses = [Booking.Status.CONFIRMED, Booking.Status.HISTORICAL]
     if filters["status"] == "all":
         statuses.append(Booking.Status.PENDING)
     if filters["include_waitlist"]:

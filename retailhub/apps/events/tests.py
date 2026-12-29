@@ -270,6 +270,38 @@ def test_import_workbook_preserves_live_slots_and_shows_history(client, scenario
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("status", ["confirmed", "all"])
+def test_calendar_download_includes_confirmed_history_in_selected_weeks_and_venues(client, scenario, status):
+    booker, _, week = scenario
+    previous = add_week(week, -1)
+    following = add_week(week, 1)
+    for brand, start, end, venue in (
+        ("History spanning selected week", previous, week, "M5.1"),
+        ("History outside selected week", following, following, "M5.1"),
+        ("History in another venue", week, week, "M5.2"),
+    ):
+        Booking.objects.create(
+            brand=brand, week=start, last_week=end.pk, status=Booking.Status.HISTORICAL,
+            requested_by=booker,
+        ).units.create(code=venue)
+    submit(week, booker, "M5.1", {"brand": "New request"})
+
+    client.force_login(booker)
+    path = reverse("events:download")
+    filters = {"from_week": week.pk.isoformat(), "to_week": week.pk.isoformat(), "venues": ["M5.1"], "status": status}
+    expected = [("History spanning selected week", "Historical")]
+    if status == "all":
+        expected.append(("New request", "TBC"))
+    assert client.get(path, {**filters, "preview": "1"}).json() == {"bookings": len(expected), "waitlist": None}
+    response = client.post(path, filters)
+    assert response.status_code == 200
+    with BytesIO(response.content) as content:
+        workbook = load_workbook(content)
+        rows = [(row[3], row[6]) for row in workbook.active.iter_rows(min_row=2, values_only=True)]
+        assert rows == expected
+
+
+@pytest.mark.django_db
 def test_download_calendar_filters_and_optional_waitlist(client, scenario):
     booker, approver, week = scenario
     following = add_week(week, 1)
