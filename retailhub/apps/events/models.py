@@ -63,6 +63,9 @@ class Booking(models.Model):
         ordering = ("created_at", "pk")
         permissions = [("approve_booking", "Can approve Pop-up bookings")]
 
+    def __str__(self):
+        return f"{self.brand} ({self.week_id})"
+
     @property
     def unit_label(self):
         return " + ".join(sorted(unit.code for unit in self.units.all()))

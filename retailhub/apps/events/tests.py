@@ -5,6 +5,7 @@ from threading import Barrier
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.contrib.admin.models import DELETION, LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -48,6 +49,46 @@ def create_scenario(django_user_model):
 @pytest.fixture
 def scenario(django_user_model):
     return create_scenario(django_user_model)
+
+
+@pytest.mark.django_db
+def test_only_explicitly_authorized_superuser_can_delete_approved_booking(client, scenario, django_user_model):
+    booker, approver, week = scenario
+    booking = submit(week, booker, "M5.1", {"brand": "Approved Test Booking"})
+    confirm(booking, approver)
+    booking.refresh_from_db()
+    assert booking.status == Booking.Status.CONFIRMED
+
+    authorized = django_user_model.objects.create_superuser("authorized_admin")
+    other_admin = django_user_model.objects.create_superuser("other_admin")
+    deletion = Permission.objects.get(content_type__app_label="events", codename="delete_booking")
+    authorized.user_permissions.add(deletion)
+    approver.is_staff = True
+    approver.save(update_fields=["is_staff"])
+    approver.user_permissions.add(deletion)
+
+    list_url = reverse("admin:events_booking_changelist")
+    delete_url = reverse("admin:events_booking_delete", args=[booking.pk])
+    change_url = reverse("admin:events_booking_change", args=[booking.pk])
+    for user in (approver, other_admin):
+        client.force_login(user)
+        assert list_url.encode() not in client.get(reverse("admin:index")).content
+        assert client.get(change_url).status_code == 403
+        assert client.post(delete_url, {"post": "yes"}).status_code == 403
+        assert Booking.objects.filter(pk=booking.pk).exists()
+
+    client.force_login(authorized)
+    assert list_url.encode() in client.get(reverse("admin:index")).content
+    details = client.get(change_url)
+    assert details.status_code == 200
+    assert delete_url.encode() in details.content
+    confirm_delete = client.get(delete_url)
+    assert confirm_delete.status_code == 200
+    assert b"Approved Test Booking" in confirm_delete.content
+    assert Booking.objects.filter(pk=booking.pk).exists()
+    assert client.post(delete_url, {"post": "yes"}).status_code == 302
+    assert not Booking.objects.filter(pk=booking.pk).exists()
+    assert LogEntry.objects.filter(user=authorized, object_id=booking.pk, action_flag=DELETION).exists()
 
 
 @pytest.mark.django_db

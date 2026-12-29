@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.audit.events import is_auditor
+from apps.events.admin import can_delete_bookings
 from config.assets import asset
 
 
@@ -42,6 +43,7 @@ def sidebar(request):
         ]),
         ("运维", [
             ("后台首页", "home", "admin:index", True),
+            ("Pop-up Bookings", "event", "admin:events_booking_changelist", can_delete_bookings(user)),
             ("同步与 AI 处理", "sync", "admin:offers_syncrun_changelist", user.has_perm("offers.view_syncrun")),
             ("Brand Service 源 Offer", "cloud_download", "admin:offers_shopoffer_changelist", user.has_perm("offers.view_shopoffer")),
             ("Offer 处理结果", "smart_toy", "admin:offers_offer_changelist", user.has_perm("offers.view_offer")),
