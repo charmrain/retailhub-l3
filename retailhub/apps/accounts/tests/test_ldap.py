@@ -206,14 +206,20 @@ def test_real_client_constructs_without_bind_or_process(ldap_settings):
 
 
 @pytest.mark.django_db
-def test_preassigned_access_goes_directly_to_workbench(client, provider):
+@pytest.mark.parametrize(
+    ("villages", "all_villages", "destination"),
+    [(["SHV"], False, "offers:review"), (["SZV"], False, "home"),
+     (["SHV", "SZV"], False, "home"), ([], True, "home")],
+)
+def test_preassigned_access_goes_directly_to_workbench(client, provider, villages, all_villages, destination):
     user = authenticate(username="employee", password="Fictional#Password")
     user.groups.add(Group.objects.get(name="viewer"))
-    VillageAccess.objects.create(user=user, villages=["SHV"])
+    VillageAccess.objects.create(user=user, villages=villages, all_villages=all_villages)
     provider.reset_mock()
     response = client.post(reverse("login"), {"username": "employee", "password": "Fictional#Password"}, follow=True)
-    assert response.status_code == 200 and response.request["PATH_INFO"] == reverse("home")
-    assert response.context["campaign_url"] == reverse("offers:review")
+    assert response.status_code == 200 and response.request["PATH_INFO"] == reverse(destination)
+    if destination == "home":
+        assert response.context["campaign_url"] == reverse("offers:review")
     provider.authenticate.assert_called_once()
 
 
