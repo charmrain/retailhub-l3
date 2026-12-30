@@ -1,0 +1,6 @@
+<div class="discount-range-inputs"{% if widget.attrs.id %} id="{{ widget.attrs.id }}"{% endif %}>
+  {% include widget.subwidgets.0.template_name with widget=widget.subwidgets.0 %}
+  <span aria-hidden="true">% –</span>
+  {% include widget.subwidgets.1.template_name with widget=widget.subwidgets.1 %}
+  <span aria-hidden="true">% off</span>
+</div>

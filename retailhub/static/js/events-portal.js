@@ -82,6 +82,87 @@ if (bookingDialog && typeof bookingDialog.showModal === "function") {
   });
 }
 
+bookingDialog?.querySelector(".booking-request-form")?.addEventListener("keydown", (event) => {
+  if (event.target.matches('input[type="number"]') && ["ArrowUp", "ArrowDown"].includes(event.key)) {
+    event.preventDefault();
+  }
+});
+
+const breakdownEditor = bookingDialog?.querySelector("[data-breakdown-editor]");
+if (breakdownEditor) {
+  const data = breakdownEditor.querySelector('input[name="merchandise_breakdown"]');
+  const list = breakdownEditor.querySelector("[data-breakdown-list]");
+  const cardTemplate = breakdownEditor.querySelector("[data-breakdown-template]");
+  const rowTemplate = breakdownEditor.querySelector("[data-breakdown-row-template]");
+  const addButton = breakdownEditor.querySelector("[data-add-breakdown]");
+
+  function addRow(card, values = {}) {
+    const row = rowTemplate.content.firstElementChild.cloneNode(true);
+    for (const input of row.querySelectorAll("[data-row-field]")) {
+      input.value = values?.[input.dataset.rowField] ?? "";
+    }
+    card.querySelector("[data-breakdown-rows]").append(row);
+    return row;
+  }
+
+  function addBreakdown(breakdown = {}) {
+    const card = cardTemplate.content.firstElementChild.cloneNode(true);
+    const split = card.querySelector("[data-breakdown-split]");
+    if (Array.from(split.options).some((option) => option.value === breakdown?.split)) {
+      split.value = breakdown.split;
+    }
+    const rows = Array.isArray(breakdown?.rows) && breakdown.rows.length ? breakdown.rows : [{}];
+    for (const row of rows) addRow(card, row);
+    list.append(card);
+    return card;
+  }
+
+  let saved = [];
+  try {
+    const parsed = JSON.parse(data.value || "[]");
+    if (Array.isArray(parsed)) saved = parsed;
+  } catch {
+    // The server reports invalid submitted data alongside the editor.
+  }
+  for (const breakdown of saved) addBreakdown(breakdown);
+
+  function syncBreakdowns() {
+    data.value = JSON.stringify(Array.from(list.children, (card) => ({
+      split: card.querySelector("[data-breakdown-split]").value,
+      rows: Array.from(card.querySelector("[data-breakdown-rows]").rows, (row) =>
+        Object.fromEntries(Array.from(row.querySelectorAll("[data-row-field]"), (input) =>
+          [input.dataset.rowField, input.value])),
+      ),
+    })));
+  }
+
+  addButton.hidden = false;
+  addButton.addEventListener("click", () => {
+    addBreakdown().querySelector("[data-breakdown-split]").focus();
+    syncBreakdowns();
+  });
+  list.addEventListener("input", syncBreakdowns);
+  list.addEventListener("change", syncBreakdowns);
+  list.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const card = button.closest("[data-breakdown-card]");
+    if (button.matches("[data-add-breakdown-row]")) {
+      addRow(card).querySelector("input").focus();
+    } else if (button.matches("[data-remove-breakdown-row]")) {
+      const row = button.closest("tr");
+      const next = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      (next?.querySelector("input") || card.querySelector("[data-add-breakdown-row]")).focus();
+    } else if (button.matches("[data-remove-breakdown]")) {
+      card.remove();
+      addButton.focus();
+    }
+    syncBreakdowns();
+  });
+  data.form.addEventListener("submit", syncBreakdowns);
+}
+
 const downloadForm = document.querySelector("#calendar-download");
 if (downloadForm && downloadForm.elements.from_week.options.length) {
   const count = document.querySelector("#calendar-download-count");
@@ -163,6 +244,8 @@ if (moveForm) {
       slot.classList.toggle("drop-ready", Boolean(compatible));
     }
 
+    const waitlist = document.querySelector("[data-waitlist-target]");
+    waitlist?.classList.toggle("drop-ready", Boolean(chip?.dataset.waitlistUrl && !control));
     const firstTarget = calendar.querySelector(".drop-ready .sc-plus");
     status.textContent = chip ? (firstTarget ?
       `Choose a highlighted slot for ${chip.dataset.brand}.` :
@@ -170,9 +253,8 @@ if (moveForm) {
     if (control) firstTarget?.focus();
   }
 
-  function dropSlot(target) {
-    const slot = target?.closest(".drop-ready");
-    return slot && calendar.contains(slot) ? slot : null;
+  function dropTarget(element) {
+    return element?.closest("[data-slot-unit].drop-ready, [data-waitlist-target].drop-ready") || null;
   }
 
   function stopDragScroll() {
@@ -196,7 +278,7 @@ if (moveForm) {
       y > bottom - edge ? speed * (1 - (bottom - y) / edge) : 0;
     const before = calendar.scrollTop;
     calendar.scrollTop += delta;
-    highlightSlot(dropSlot(document.elementFromPoint(x, y)));
+    highlightSlot(dropTarget(document.elementFromPoint(x, y)));
     if (calendar.scrollTop !== before) scrollFrame = window.requestAnimationFrame(scrollCalendarAtEdge);
   }
 
@@ -223,10 +305,11 @@ if (moveForm) {
     if (submitting) return;
     submitting = true;
     dragging = false;
-    const action = proposal.dataset.resubmitUrl;
+    const toWaitlist = slot.hasAttribute("data-waitlist-target");
+    const action = toWaitlist ? proposal.dataset.waitlistUrl : proposal.dataset.resubmitUrl;
     const restoreFocus = Boolean(selectionControl);
-    moveForm.elements.week.value = slot.parentElement.id;
-    moveForm.elements.unit.value = slot.dataset.slotUnit;
+    moveForm.elements.week.value = toWaitlist ? "" : slot.parentElement.id;
+    moveForm.elements.unit.value = toWaitlist ? "" : slot.dataset.slotUnit;
     moveForm.elements.source_slot.value = proposal.dataset.sourceSlot;
     moveForm.elements.source_status.value = proposal.dataset.sourceStatus;
     stopDragScroll();
@@ -286,6 +369,12 @@ if (moveForm) {
 
   document.addEventListener("dragover", (event) => {
     if (!dragging || submitting) return;
+    const target = dropTarget(event.target);
+    highlightSlot(target);
+    if (target || calendar.contains(event.target)) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = target ? "move" : "none";
+    }
     dragPoint = { x: event.clientX, y: event.clientY };
     if (!scrollFrame) scrollFrame = window.requestAnimationFrame(scrollCalendarAtEdge);
   });
@@ -295,22 +384,13 @@ if (moveForm) {
         event.clientX >= window.innerWidth || event.clientY >= window.innerHeight)) stopDragScroll();
   });
 
-  calendar.addEventListener("dragover", (event) => {
-    if (!dragging) return;
-    const slot = dropSlot(event.target);
-    highlightSlot(slot);
-    event.preventDefault();
-    event.dataTransfer.dropEffect = slot ? "move" : "none";
-  });
-  calendar.addEventListener("dragleave", (event) => {
-    if (hoveredSlot && !hoveredSlot.contains(event.relatedTarget)) highlightSlot(null);
-  });
-  calendar.addEventListener("drop", (event) => {
-    const slot = dragging && dropSlot(document.elementFromPoint(event.clientX, event.clientY));
+  document.addEventListener("drop", (event) => {
+    if (!dragging || submitting) return;
+    const target = dropTarget(document.elementFromPoint(event.clientX, event.clientY));
     stopDragScroll();
-    if (!slot) return;
+    if (!target) return;
     event.preventDefault();
-    submitMove(slot);
+    submitMove(target);
   });
   calendar.addEventListener("click", (event) => {
     const plus = selectionControl && event.target.closest(".sc-plus");

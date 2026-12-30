@@ -15,7 +15,7 @@
       {% if booking.import_key %}
         <div><dt>Retail manager</dt><dd>{{ booking.import_data.manager|default:"—" }}</dd></div>
         <div><dt>Workbook source</dt><dd>{{ booking.import_data.year }} Calendar · Row {{ booking.import_data.row }}</dd></div>
-        {% if booking.import_data.actual_sales != None %}<div><dt>Actual sales (RMB)</dt><dd>{{ booking.import_data.actual_sales }}</dd></div>{% endif %}
+
         {% if booking.import_data.date_review %}<div><dt>Dates need confirmation</dt><dd>{{ booking.import_data.raw_check_in }} to {{ booking.import_data.raw_check_out }}</dd></div>{% endif %}
         {% if booking.import_data.comment %}<div><dt>Workbook notes</dt><dd>{{ booking.import_data.comment }}</dd></div>{% endif %}
       {% else %}
@@ -23,10 +23,16 @@
       {% endif %}
       <div><dt>Lease ID</dt><dd>{{ booking.lease_id|default:"—" }}</dd></div>
       {% if booking.reviewed_by %}<div><dt>Reviewed by</dt><dd>{{ booking.reviewed_by.get_full_name|default:booking.reviewed_by.username }}</dd></div>{% endif %}
-      <div><dt>Sales target (RMB)</dt><dd>{{ booking.sales_target|default_if_none:"—" }}</dd></div>
+      {% if booking.status == "historical" %}
+        <div><dt>Actual sales (RMB)</dt><dd>{{ booking.import_data.actual_sales|default_if_none:"—" }}</dd></div>
+      {% else %}
+        <div><dt>Sales target (RMB)</dt><dd>{{ booking.sales_target|default_if_none:"—" }}</dd></div>
+      {% endif %}
       <div><dt>Footfall target</dt><dd>{{ booking.footfall_target|default_if_none:"—" }}</dd></div>
       <div><dt>Total stock</dt><dd>{{ booking.stock|default_if_none:"—" }}</dd></div>
       <div><dt>Stock value after discount (RMB)</dt><dd>{{ booking.stock_value|default_if_none:"—" }}</dd></div>
+      <div><dt>Estimated Sell-through (%)</dt><dd>{{ booking.estimated_sell_through|default_if_none:"—" }}</dd></div>
+      <div><dt>Extra Promotion</dt><dd>{{ booking.extra_promotion|default:"—" }}</dd></div>
       <div><dt>Discount range</dt><dd>{{ booking.discount_range|default:"—" }}</dd></div>
       <div><dt>Average discount (%)</dt><dd>{% if booking.import_data.average_discount_text %}{{ booking.import_data.average_discount_text }}{% else %}{{ booking.average_discount|default_if_none:"—" }}{% endif %}</dd></div>
       <div><dt>Check-in</dt><dd>{{ booking.check_in|default_if_none:"—" }}</dd></div>
@@ -46,13 +52,49 @@
       <div><dt>Furniture moving needed</dt><dd>{{ booking.furniture|yesno:"Yes,No" }}</dd></div>
       <div><dt>Notes</dt><dd>{{ booking.notes|default:"—"|linebreaksbr }}</dd></div>
       </dl>
+      {% if booking.merchandise_breakdown %}
+        <section class="merchandise-breakdown" aria-labelledby="booking-breakdown-title">
+          <h3 id="booking-breakdown-title">Merchandise Breakdown</h3>
+          {% for breakdown in booking.merchandise_breakdown %}
+            <div class="breakdown-card">
+              <h4>{{ breakdown.split|capfirst }}</h4>
+              <div class="breakdown-table-scroll" tabindex="0" role="region" aria-label="{{ breakdown.split|capfirst }} merchandise rows">
+                <table class="breakdown-table">
+                  {% include "events/breakdown_headings.html" %}
+                  <tbody>
+                    {% for row in breakdown.rows %}
+                      <tr>
+                        <td>{{ row.group }}</td>
+                        <td>{{ row.stock|default_if_none:"—" }}</td>
+                        <td>{{ row.stock_pct|default_if_none:"—" }}</td>
+                        <td>{{ row.skus|default_if_none:"—" }}</td>
+                        <td>{{ row.aur|default_if_none:"—" }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
       {% if can_approve and booking.status == "tbc" %}
         <p>Confirming this booking moves overlapping requests for the same week to the waitlist.</p>
       {% endif %}
     </div>
     <footer class="booking-dialog-footer">
+      {% if can_delete_waitlisted and confirm_waitlist_delete %}
+        <p class="meta">Permanently delete this waitlisted booking?</p>
+        <a class="btn" href="{% url 'events:detail' booking.pk %}">Cancel</a>
+        <form method="post" action="{% url 'events:delete_waitlisted' booking.pk %}">
+          {% csrf_token %}
+          <button class="btn danger" type="submit">Confirm deletion</button>
+        </form>
+      {% else %}
       <a class="btn" href="{{ back_url }}">Close</a>
-      {% if can_delete_booking %}
+      {% if can_delete_waitlisted %}
+        <a class="btn danger" href="{% url 'events:detail' booking.pk %}?delete=1">Delete booking</a>
+      {% elif can_delete_booking %}
         <a class="btn danger" href="{% url 'admin:events_booking_delete' booking.pk %}">Delete booking</a>
       {% endif %}
       {% if can_edit_booking %}
@@ -69,6 +111,7 @@
           {% csrf_token %}
           <button class="btn {% if booking.contract_signed %}contract-unsigned{% else %}primary{% endif %}" type="submit" name="signed" value="{% if booking.contract_signed %}0{% else %}1{% endif %}">{% if booking.contract_signed %}Mark contract as unsigned{% else %}Mark contract as signed{% endif %}</button>
         </form>
+      {% endif %}
       {% endif %}
     </footer>
   </div>

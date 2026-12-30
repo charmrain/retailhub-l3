@@ -136,6 +136,29 @@ def move_booking(booking, user, week, unit, *, expected_slot="", expected_status
 
 
 @transaction.atomic
+def waitlist_booking(pk, user, *, expected_slot=""):
+    booking = Booking.objects.select_for_update().get(pk=pk)
+    if booking.status != Booking.Status.PENDING:
+        raise SlotUnavailable("Only a TBC request can be moved to the waitlist.")
+    if expected_slot and booking.slot_key != expected_slot:
+        raise SlotUnavailable("This request moved. Reload the calendar and try again.")
+    booking.status = Booking.Status.WAITLIST
+    booking.reviewed_by = user
+    booking.reviewed_at = timezone.now()
+    booking.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+    booking_audit("popup_waitlisted", booking, user, slot=booking.slot_key, brand=booking.brand)
+
+
+@transaction.atomic
+def delete_waitlisted_booking(pk, user):
+    booking = Booking.objects.select_for_update().get(pk=pk)
+    if booking.status != Booking.Status.WAITLIST:
+        raise SlotUnavailable("Only a waitlisted booking can be deleted here.")
+    booking_audit("popup_waitlist_deleted", booking, user, slot=booking.slot_key, brand=booking.brand)
+    booking.delete()
+
+
+@transaction.atomic
 def confirm(booking, user, expected_slot=None):
     week = BusinessCalendarWeek.objects.select_for_update().get(pk=booking.week_id)
     booking.refresh_from_db(from_queryset=Booking.objects.select_for_update())

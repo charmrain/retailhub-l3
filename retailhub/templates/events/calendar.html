@@ -49,9 +49,11 @@
         <noscript><button class="btn" type="submit">Show</button></noscript>
       </form>
     {% endif %}
-    <a class="btn" href="{% url 'events:download' %}">
-      {% include "events/icon.html" with icon="download" only %}Download
-    </a>
+    {% if can_approve %}
+      <a class="btn" href="{% url 'events:download' %}">
+        {% include "events/icon.html" with icon="download" only %}Download
+      </a>
+    {% endif %}
   </div>
 </div>
 {% if not history_year %}{% if can_book or can_approve %}
@@ -101,7 +103,7 @@
                     <span class="sc-b">
                       {% if booking.status == "confirmed" %}<span class="sc-lock">{% include "events/icon.html" with icon="lock" only %}</span>{% endif %}
                       {{ booking.brand }}
-                      {% if booking.target_label %}<i class="sc-t">{{ booking.target_label }}</i>{% endif %}
+                      {% if booking.sales_label %}<i class="sc-t">{{ booking.sales_label }}</i>{% endif %}
                     </span>
                     {% if booking.units.all|length > 1 %}<span class="sc-combo">{{ booking.unit_label }}</span>{% endif %}
                     {% if booking.status == "conflict" %}<span class="sc-combo">Workbook conflict</span>{% endif %}
@@ -121,9 +123,9 @@
       </tbody>
     </table>
   </div>
-  {% if not history_year %}<aside class="sc-pool">
+  {% if not history_year %}<aside class="sc-pool"{% if can_approve %} data-waitlist-target{% endif %}>
     <div class="pool-h"><b>Waitlist</b><span class="pool-n">{{ waitlist|length }}</span></div>
-    <p class="pool-hint">Brands not selected for their slot.{% if can_approve and waitlist %} Drag a proposal to an available slot to request it again.{% elif can_book and waitlist %} Drag your own proposals to request them again.{% endif %}</p>
+    <p class="pool-hint">Brands waiting for a slot.{% if can_approve %} Drop a TBC request here to waitlist it. Drag a waitlisted proposal to a slot to request it again.{% elif can_book and waitlist %} Drag your own proposals to request them again.{% endif %}</p>
     <div class="pool-list">
       {% for booking in waitlist %}
         <a class="pool-chip{% if booking.is_owned %} is-owned{% endif %}" href="{% url 'events:detail' booking.pk %}" draggable="{% if booking.can_move %}true{% else %}false{% endif %}"
@@ -147,7 +149,7 @@
     <ul>
       {% for booking in other_history %}
         <li><a href="{% url 'events:detail' booking.pk %}?year={{ history_year }}">{{ booking.brand }}</a>
-          · {{ booking.import_data.venue }}{% if booking.import_data.date_review %} · Dates need confirmation{% endif %}</li>
+          · {{ booking.import_data.venue }}{% if booking.sales_label %} · {{ booking.sales_label }}{% endif %}{% if booking.import_data.date_review %} · Dates need confirmation{% endif %}</li>
       {% endfor %}
     </ul>
   </section>

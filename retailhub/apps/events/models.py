@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
@@ -20,6 +21,13 @@ UNIT_SELECTIONS = {
     **{unit.value: (unit,) for unit in Unit},
     "M5.1+M5.2": (Unit.M51, Unit.M52),
 }
+
+
+class MerchandiseSplit(models.TextChoices):
+    CATEGORY = "category", "Category"
+    GENDER = "gender", "Gender"
+    DISCOUNT = "discount", "Discount"
+    SEASON = "season", "Season"
 
 
 class Booking(models.Model):
@@ -48,6 +56,12 @@ class Booking(models.Model):
     footfall_target = models.PositiveIntegerField(null=True, blank=True)
     stock = models.PositiveIntegerField(null=True, blank=True)
     stock_value = models.PositiveIntegerField(null=True, blank=True)
+    estimated_sell_through = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    extra_promotion = models.CharField(max_length=255, blank=True)
+    merchandise_breakdown = models.JSONField(default=list, blank=True)
     discount_range = models.CharField(max_length=100, blank=True)
     average_discount = models.PositiveSmallIntegerField(null=True, blank=True)
     merchandise_file = models.FileField(upload_to="popup_merchandise/%Y/%m/", max_length=255, blank=True)

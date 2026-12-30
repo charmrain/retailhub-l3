@@ -1,5 +1,5 @@
 <dialog class="booking-dialog" open aria-labelledby="booking-dialog-title" data-return-url="{{ back_url }}">
-  <form class="booking-dialog-content" method="post" enctype="multipart/form-data">
+  <form class="booking-dialog-content booking-request-form" method="post" enctype="multipart/form-data">
     <header class="booking-dialog-header">
       <div>
         <h2 id="booking-dialog-title">{% if editing_booking %}Edit Pop-up booking{% else %}Request a Pop-up booking{% endif %}</h2>
@@ -11,16 +11,36 @@
       {% csrf_token %}
       {{ form.non_field_errors }}
       {% if editing_booking %}{{ form.revision }}{{ form.revision.errors }}{% endif %}
-      <div class="booking-fields">
-        {% for field in form %}
-          {% if not field.is_hidden and field.widget_type != "checkbox" and field.name != "notes" and field.name != "merchandise_file" %}
-            <div class="booking-field{% if field.name == 'units' %} booking-field-wide{% endif %}">
-              {{ field.label_tag }}{{ field }}
-              {{ field.errors }}
-            </div>
-          {% endif %}
-        {% endfor %}
-        <div class="booking-field booking-field-wide merchandise-upload">
+      <div class="booking-request-fields">
+        <div class="booking-fields">
+          {% include "events/booking_field.html" with field=form.brand %}
+          {% include "events/booking_field.html" with field=form.lease_id %}
+        </div>
+        <div class="booking-fields{% if not editing_booking %} booking-fields-three{% endif %}">
+          {% if not editing_booking %}{% include "events/booking_field.html" with field=form.units %}{% endif %}
+          {% include "events/booking_field.html" with field=form.check_in %}
+          {% include "events/booking_field.html" with field=form.check_out %}
+        </div>
+        <div class="booking-fields">
+          {% include "events/booking_field.html" with field=form.sales_target %}
+          {% include "events/booking_field.html" with field=form.footfall_target %}
+        </div>
+        <div class="booking-fields booking-fields-three">
+          {% include "events/booking_field.html" with field=form.stock %}
+          {% include "events/booking_field.html" with field=form.stock_value %}
+          {% include "events/booking_field.html" with field=form.estimated_sell_through %}
+        </div>
+        <div class="booking-fields booking-fields-three">
+          <fieldset class="booking-field discount-range-field">
+            <legend>{{ form.discount_range.label }}</legend>
+            {{ form.discount_range }}
+            {% if form.legacy_discount_range %}<small class="meta">Existing range: {{ form.legacy_discount_range }}</small>{% endif %}
+            {{ form.discount_range.errors }}
+          </fieldset>
+          {% include "events/booking_field.html" with field=form.average_discount %}
+          {% include "events/booking_field.html" with field=form.extra_promotion %}
+        </div>
+        <div class="booking-field merchandise-upload">
           {{ form.merchandise_file.label_tag }}
           {% if attachment_label %}
             <p>Current file: <a href="{% url 'events:merchandise' editing_booking.pk %}">{{ attachment_label }}</a></p>
@@ -29,8 +49,9 @@
           <small id="merchandise-upload-help">One Excel file (.xlsx or .xls), under 50 MB.{% if attachment_label %} Leave blank to keep the current file.{% endif %}</small>
           {{ form.merchandise_file.errors }}
         </div>
-        <fieldset class="booking-other booking-field-wide">
-          <legend>Other information</legend>
+        {% include "events/merchandise_breakdown.html" %}
+        <fieldset class="booking-other">
+          <legend>Other Information</legend>
           <div class="booking-check-list">
             {% for field in form %}
               {% if field.widget_type == "checkbox" %}
@@ -39,11 +60,8 @@
               {% endif %}
             {% endfor %}
           </div>
-          <div class="booking-field">
-            {{ form.notes.label_tag }}{{ form.notes }}
-            {{ form.notes.errors }}
-          </div>
         </fieldset>
+        {% include "events/booking_field.html" with field=form.notes %}
       </div>
       <datalist id="popup-brand-suggestions">
         {% for brand in form.brand_suggestions %}<option value="{{ brand }}">{% endfor %}

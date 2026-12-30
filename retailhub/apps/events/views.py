@@ -25,7 +25,10 @@ from .excel import XLSX, booking_workbook
 from .forms import BookingEditForm, BookingExportForm, BookingForm, BookingMoveForm
 from .models import Booking, BookingUnit, POPUP_VILLAGE, Unit, occupying_weeks
 from .portal import MAINTAIN_CARDS, portal_context
-from .services import SlotUnavailable, confirm, move_booking, set_signed, submit, update_details
+from .services import (
+    SlotUnavailable, confirm, delete_waitlisted_booking, move_booking, set_signed, submit, update_details,
+    waitlist_booking,
+)
 
 
 TABS = ("Yi", "The Apartment", "Instore Events", "TMT Support", "AAR")
@@ -85,7 +88,7 @@ def export_bookings(filters):
     )
 
 
-@calendar_access()
+@calendar_access("approve_booking")
 @require_http_methods(["GET", "POST"])
 @never_cache
 def download_calendar(request):
@@ -180,7 +183,11 @@ def calendar_context(request, selected):
     for booking in bookings:
         booking.is_owned = (can_book or can_approve) and booking.requested_by_id == request.user.pk
         booking.can_move = booking.status == Booking.Status.PENDING and can_manage_booking(booking, request.user)
-        booking.target_label = short_target(booking.sales_target)
+        if booking.status == Booking.Status.HISTORICAL:
+            actual = short_target(booking.import_data.get("actual_sales"))
+            booking.sales_label = f"Actual {actual}" if actual else "Actual —"
+        else:
+            booking.sales_label = short_target(booking.sales_target)
         units = [unit.code for unit in booking.units.all()]
         if not units or booking.import_data.get("date_review"):
             other_history.append(booking)
@@ -289,6 +296,8 @@ def booking_detail(request, pk):
         "booking": booking, "back_url": back_url,
         "can_edit_booking": can_manage_booking(booking, request.user),
         "can_delete_booking": can_delete_bookings(request.user),
+        "can_delete_waitlisted": context["can_approve"] and booking.status == Booking.Status.WAITLIST,
+        "confirm_waitlist_delete": request.GET.get("delete") == "1",
     })
 
 
@@ -368,12 +377,40 @@ def resubmit_booking(request, pk):
             booking, request.user, week, form.cleaned_data["unit"],
             expected_slot=form.cleaned_data["source_slot"], expected_status=form.cleaned_data["source_status"],
         )
+    except Booking.DoesNotExist as error:
+        raise Http404 from error
     except SlotUnavailable as error:
         messages.error(request, str(error))
     else:
         if moved and was_waitlisted:
             messages.success(request, f"{booking.brand} was resubmitted for approval.")
     return redirect(calendar_url(day))
+
+
+@calendar_access("approve_booking")
+@require_POST
+def move_to_waitlist(request, pk):
+    try:
+        waitlist_booking(pk, request.user, expected_slot=request.POST.get("source_slot", ""))
+    except Booking.DoesNotExist as error:
+        raise Http404 from error
+    except SlotUnavailable as error:
+        messages.error(request, str(error))
+    return redirect("events:calendar")
+
+
+@calendar_access("approve_booking")
+@require_POST
+def delete_from_waitlist(request, pk):
+    try:
+        delete_waitlisted_booking(pk, request.user)
+    except Booking.DoesNotExist as error:
+        raise Http404 from error
+    except SlotUnavailable as error:
+        messages.error(request, str(error))
+        return redirect("events:detail", pk=pk)
+    messages.success(request, "Waitlisted booking deleted.")
+    return redirect("events:calendar")
 
 
 @calendar_access("approve_booking")

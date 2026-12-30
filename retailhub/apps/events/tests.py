@@ -1,5 +1,7 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from io import BytesIO
 from threading import Barrier
 from zoneinfo import ZoneInfo
@@ -266,13 +268,18 @@ def test_import_workbook_preserves_live_slots_and_shows_history(client, scenario
     assert b"Other historical venue" in page.content and b"Dates need confirmation" in page.content
     historic = Booking.objects.get(brand="Historic 2026")
     assert historic.import_data["actual_sales"] == 2300
+    Booking.objects.filter(pk=historic.pk).update(sales_target=9500)
+    history = client.get(reverse("events:calendar"), {"year": "2026"})
+    assert b"Actual 2.3K" in history.content and b"9.5K" not in history.content
+    detail = client.get(reverse("events:detail", args=[historic.pk]), {"year": "2026"})
+    assert b"Actual sales (RMB)" in detail.content and b"Sales target (RMB)" not in detail.content
     assert client.get(reverse("events:edit", args=[historic.pk])).status_code == 403
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("status", ["confirmed", "all"])
 def test_calendar_download_includes_confirmed_history_in_selected_weeks_and_venues(client, scenario, status):
-    booker, _, week = scenario
+    booker, approver, week = scenario
     previous = add_week(week, -1)
     following = add_week(week, 1)
     for brand, start, end, venue in (
@@ -286,7 +293,7 @@ def test_calendar_download_includes_confirmed_history_in_selected_weeks_and_venu
         ).units.create(code=venue)
     submit(week, booker, "M5.1", {"brand": "New request"})
 
-    client.force_login(booker)
+    client.force_login(approver)
     path = reverse("events:download")
     filters = {"from_week": week.pk.isoformat(), "to_week": week.pk.isoformat(), "venues": ["M5.1"], "status": status}
     expected = [("History spanning selected week", "Historical")]
@@ -318,6 +325,12 @@ def test_download_calendar_filters_and_optional_waitlist(client, scenario):
     path = reverse("events:download")
     assert client.get(path).status_code == 302
     client.force_login(booker)
+    assert f'href="{path}"'.encode() not in client.get(reverse("events:calendar")).content
+    assert client.get(path).status_code == 403
+    assert client.get(path, {"preview": "1"}).status_code == 403
+    assert client.post(path).status_code == 403
+    client.force_login(approver)
+    assert f'href="{path}"'.encode() in client.get(reverse("events:calendar")).content
     options = client.get(path).content
     assert b"Download Excel" in options
     assert options.index(b"> M1.2</label>") < options.index(b"Include waitlist")
@@ -356,7 +369,7 @@ def test_download_calendar_filters_and_optional_waitlist(client, scenario):
     assert workbook.sheetnames == ["Pop-up Calendar"]
     assert workbook.active.max_row == 2  # Combined venue appears once when both units match.
 
-    VillageAccess.objects.filter(user=booker).update(villages=["SHV"])
+    VillageAccess.objects.filter(user=approver).update(villages=["SHV"])
     assert client.get(path, {**filters, "preview": "1"}).status_code == 403
     assert client.post(path, filters).status_code == 403
 
@@ -509,7 +522,7 @@ def test_merchandise_upload_is_attached_to_booking(client, scenario, settings, t
     route = reverse("events:request", args=[week.pk.isoformat(), "M5.1"])
     page = client.get(route)
     assert b'enctype="multipart/form-data"' in page.content
-    assert b"<legend>Other information</legend>" in page.content
+    assert b"<legend>Other Information</legend>" in page.content
 
     workbook = Workbook()
     workbook.active.append(["SKU", "Quantity"])
@@ -550,6 +563,54 @@ def test_merchandise_upload_is_attached_to_booking(client, scenario, settings, t
     assert client.get(download).status_code == 403
     client.logout()
     assert client.get(download).status_code == 302
+
+
+@pytest.mark.django_db
+def test_approver_can_waitlist_and_delete_pending_request_with_role_and_status_guards(client, scenario):
+    booker, approver, week = scenario
+    pending = submit(week, booker, "M5.1", {"brand": "Move to waitlist"})
+    confirmed = submit(week, booker, "M5.2", {"brand": "Keep booked"})
+    confirm(confirmed, approver)
+    calendar_url = reverse("events:calendar")
+    waitlist_url = reverse("events:waitlist", args=[pending.pk])
+    delete_url = reverse("events:delete_waitlisted", args=[pending.pk])
+    detail_url = reverse("events:detail", args=[pending.pk])
+    client.force_login(booker)
+    assert b"data-waitlist-target" not in client.get(calendar_url).content
+    assert client.post(waitlist_url, {"source_slot": pending.slot_key}).status_code == 403
+    assert client.post(delete_url).status_code == 403
+
+    client.force_login(approver)
+    calendar = client.get(calendar_url).content
+    assert b"data-waitlist-target" in calendar
+    assert f'data-waitlist-url="{waitlist_url}"'.encode() in calendar
+    assert client.get(waitlist_url).status_code == 405
+    assert client.post(delete_url).status_code == 302
+    assert client.post(waitlist_url, {"source_slot": "stale slot"}).status_code == 302
+    pending.refresh_from_db()
+    assert pending.status == Booking.Status.PENDING
+    locked = reverse("events:waitlist", args=[confirmed.pk])
+    assert client.post(locked, {"source_slot": confirmed.slot_key}).status_code == 302
+    confirmed.refresh_from_db()
+    assert confirmed.status == Booking.Status.CONFIRMED
+
+    assert client.post(waitlist_url, {"source_slot": pending.slot_key}).status_code == 302
+    pending.refresh_from_db()
+    assert pending.status == Booking.Status.WAITLIST and pending.reviewed_by == approver
+    assert pending.requested_by == booker and pending.week == week
+    assert AuditLog.objects.get(event_type="popup_waitlisted", object_id=pending.pk).username == approver.username
+
+    client.force_login(booker)
+    assert b"Delete booking" not in client.get(detail_url).content
+    assert client.post(delete_url).status_code == 403
+    client.force_login(approver)
+    assert b"Delete booking" in client.get(detail_url).content
+    assert b"Confirm deletion" in client.get(detail_url, {"delete": "1"}).content
+    assert client.get(delete_url).status_code == 405
+    assert Booking.objects.filter(pk=pending.pk).exists()
+    assert client.post(delete_url).status_code == 302
+    assert not Booking.objects.filter(pk=pending.pk).exists()
+    assert AuditLog.objects.get(event_type="popup_waitlist_deleted", object_id=pending.pk).username == approver.username
 
 
 @pytest.mark.django_db
@@ -620,6 +681,64 @@ def test_booking_edit_permissions_and_attachment(client, scenario, settings, tmp
     assert not (tmp_path / original_file).exists()
     assert (tmp_path / booking.merchandise_file.name).read_bytes() == contents
     assert AuditLog.objects.filter(event_type="popup_edited", object_id=booking.pk).count() == 2
+
+
+@pytest.mark.django_db
+def test_booking_merchandise_fields_validate_save_display_and_edit(client, scenario):
+    booker, approver, week = scenario
+    client.force_login(booker)
+    request_url = reverse("events:request", args=[week.pk.isoformat(), "M5.1"])
+    form_page = client.get(request_url)
+    assert b"Lease ID (filling if it exists)" in form_page.content
+    for split in ("Category", "Gender", "Discount", "Season"):
+        assert split.encode() in form_page.content
+    details = {
+        "brand": "Breakdown sample", "units": "M5.1", "estimated_sell_through": "46.25",
+        "extra_promotion": "Buy two, save more", "discount_range_low": "30", "discount_range_high": "70",
+        "merchandise_breakdown": json.dumps([
+            {"split": "category", "rows": [{"group": "RTW", "stock": "15686", "stock_pct": "46.2", "skus": "483", "aur": "366.50"}]},
+            {"split": "season", "rows": [{"group": "Spring", "stock": "0"}, {"group": ""}]},
+        ]),
+    }
+    invalid = client.post(request_url, {**details, "discount_range_low": "71", "estimated_sell_through": "101"})
+    assert set(invalid.context["form"].errors) == {"discount_range", "estimated_sell_through"}
+    assert b"RTW" in invalid.content
+    incomplete = client.post(request_url, {**details, "discount_range_high": ""})
+    assert "discount_range" in incomplete.context["form"].errors
+    bad_breakdown = json.dumps([{"split": "gender", "rows": [{"group": "Women", "stock_pct": "101"}]}])
+    invalid = client.post(request_url, {**details, "merchandise_breakdown": bad_breakdown})
+    assert "merchandise_breakdown" in invalid.context["form"].errors
+    assert not Booking.objects.exists()
+
+    assert client.post(request_url, details).status_code == 302
+    booking = Booking.objects.get()
+    assert booking.estimated_sell_through == Decimal("46.25")
+    assert booking.extra_promotion == "Buy two, save more"
+    assert booking.discount_range == "30%–70% off"
+    assert booking.merchandise_breakdown[0]["rows"][0] == {
+        "group": "RTW", "stock": 15686, "stock_pct": "46.20", "skus": 483, "aur": "366.50",
+    }
+    assert len(booking.merchandise_breakdown[1]["rows"]) == 1
+
+    client.force_login(approver)
+    detail = client.get(reverse("events:detail", args=[booking.pk]))
+    assert b"Buy two, save more" in detail.content and b"RTW" in detail.content
+    edit = reverse("events:edit", args=[booking.pk])
+    page = client.get(edit)
+    assert b'name="discount_range_low" value="30"' in page.content
+    revision = page.context["form"]["revision"].value()
+    update = {**details, "revision": revision, "merchandise_breakdown": "[]", "extra_promotion": "New offer"}
+    assert client.post(edit, update).status_code == 302
+    booking.refresh_from_db()
+    assert booking.extra_promotion == "New offer" and booking.merchandise_breakdown == []
+    assert booking.discount_range == "30%–70% off"
+
+    Booking.objects.filter(pk=booking.pk).update(discount_range="Up to 70% off")
+    page = client.get(edit)
+    assert b"Existing range: Up to 70% off" in page.content
+    assert client.post(edit, {"brand": booking.brand, "revision": page.context["form"]["revision"].value()}).status_code == 302
+    booking.refresh_from_db()
+    assert booking.discount_range == "Up to 70% off"
 
 
 @pytest.mark.django_db

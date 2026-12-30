@@ -1,0 +1,38 @@
+<section class="merchandise-breakdown" data-breakdown-editor aria-labelledby="breakdown-title">
+  <div class="breakdown-header">
+    <h3 id="breakdown-title">Merchandise Breakdown</h3>
+    <button class="btn breakdown-add" type="button" data-add-breakdown hidden><span aria-hidden="true">＋</span> Add Breakdown</button>
+  </div>
+  {{ form.merchandise_breakdown }}
+  {{ form.merchandise_breakdown.errors }}
+  <div data-breakdown-list></div>
+  <template data-breakdown-template>
+    <div class="breakdown-card" data-breakdown-card>
+      <div class="breakdown-header">
+        <label class="breakdown-split">Split by
+          <select data-breakdown-split>
+            {% for value, label in form.breakdown_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="breakdown-remove" type="button" data-remove-breakdown aria-label="Remove breakdown" title="Remove breakdown">×</button>
+      </div>
+      <div class="breakdown-table-scroll" tabindex="0" role="region" aria-label="Merchandise rows">
+        <table class="breakdown-table">
+          {% include "events/breakdown_headings.html" with editable=True %}
+          <tbody data-breakdown-rows></tbody>
+        </table>
+      </div>
+      <button class="breakdown-add-row" type="button" data-add-breakdown-row><span aria-hidden="true">＋</span> Add Row</button>
+    </div>
+  </template>
+  <template data-breakdown-row-template>
+    <tr>
+      <td><input data-row-field="group" aria-label="Group" maxlength="100"></td>
+      <td><input data-row-field="stock" aria-label="Stock (pcs)" type="number" min="0" max="2147483647" step="1"></td>
+      <td><input data-row-field="stock_pct" aria-label="Stock %" type="number" min="0" max="100" step="0.01"></td>
+      <td><input data-row-field="skus" aria-label="SKUs" type="number" min="0" max="2147483647" step="1"></td>
+      <td><input data-row-field="aur" aria-label="AUR (RMB)" type="number" min="0" max="9999999999.99" step="0.01"></td>
+      <td><button class="breakdown-remove" type="button" data-remove-breakdown-row aria-label="Remove row" title="Remove row">×</button></td>
+    </tr>
+  </template>
+</section>

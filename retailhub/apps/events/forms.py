@@ -1,5 +1,7 @@
 import json
+import re
 from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
@@ -9,7 +11,7 @@ from django.core.signing import Signer
 
 from apps.stores.models import Store
 
-from .models import Booking, POPUP_VILLAGE, Unit
+from .models import Booking, MerchandiseSplit, POPUP_VILLAGE, Unit
 
 
 CHOICES = [
@@ -58,8 +60,86 @@ class BookingExportForm(forms.Form):
         return data
 
 
+class DiscountRangeWidget(forms.MultiWidget):
+    template_name = "events/discount_range_widget.html"
+
+    def __init__(self):
+        super().__init__({
+            "low": forms.NumberInput(attrs={"min": 0, "max": 100, "aria-label": "Minimum discount percent off"}),
+            "high": forms.NumberInput(attrs={"min": 0, "max": 100, "aria-label": "Maximum discount percent off"}),
+        })
+
+    def decompress(self, value):
+        match = re.fullmatch(r"([0-9]{1,3})\s*%?\s*[-–]\s*([0-9]{1,3})\s*%\s*off", value or "", re.I)
+        return list(match.groups()) if match else [None, None]
+
+
+class DiscountRangeField(forms.MultiValueField):
+    def __init__(self):
+        super().__init__(
+            fields=[forms.IntegerField(min_value=0, max_value=100) for _ in range(2)],
+            required=False, require_all_fields=False, widget=DiscountRangeWidget(),
+            label="Discount Range",
+        )
+
+    def compress(self, values):
+        if not values:
+            return ""
+        low, high = values
+        if low > high:
+            raise forms.ValidationError("The minimum discount must be at most the maximum discount.")
+        return f"{low}%–{high}% off"
+
+
+class MerchandiseBreakdownField(forms.JSONField):
+    row_fields = {
+        "group": forms.CharField(max_length=100),
+        "stock": forms.IntegerField(min_value=0, max_value=2147483647, required=False),
+        "stock_pct": forms.DecimalField(min_value=0, max_value=100, max_digits=5, decimal_places=2, required=False),
+        "skus": forms.IntegerField(min_value=0, max_value=2147483647, required=False),
+        "aur": forms.DecimalField(min_value=0, max_digits=12, decimal_places=2, required=False),
+    }
+
+    def to_python(self, value):
+        data = super().to_python(value)
+        if data is None:
+            return []
+        if not isinstance(data, list):
+            raise forms.ValidationError("Enter a valid merchandise breakdown.")
+        breakdowns = []
+        for section in data:
+            if not isinstance(section, dict) or section.get("split") not in MerchandiseSplit.values:
+                raise forms.ValidationError("Choose Category, Gender, Discount or Season for each breakdown.")
+            rows = section.get("rows")
+            if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+                raise forms.ValidationError("Enter valid merchandise rows.")
+            cleaned = []
+            for index, row in enumerate(rows, 1):
+                if all(row.get(key) in (None, "") for key in self.row_fields):
+                    continue
+                try:
+                    values = {key: field.clean(row.get(key)) for key, field in self.row_fields.items()}
+                except forms.ValidationError as error:
+                    label = MerchandiseSplit(section["split"]).label
+                    raise forms.ValidationError(f"{label}, row {index}: {' '.join(error.messages)}") from None
+                for key in ("stock_pct", "aur"):
+                    if values[key] is not None:
+                        values[key] = format(values[key].quantize(Decimal("0.01")), "f")
+                cleaned.append(values)
+            if cleaned:
+                breakdowns.append({"split": section["split"], "rows": cleaned})
+        return breakdowns
+
+
 class BookingForm(forms.ModelForm):
     units = forms.ChoiceField(choices=CHOICES, label="Units")
+    estimated_sell_through = forms.DecimalField(
+        required=False, min_value=0, max_value=100, max_digits=5, decimal_places=2,
+        label="Estimated Sell-through (%)",
+    )
+    discount_range = DiscountRangeField()
+    merchandise_breakdown = MerchandiseBreakdownField(required=False, widget=forms.HiddenInput)
+    breakdown_choices = MerchandiseSplit.choices
     average_discount = forms.IntegerField(required=False, min_value=0, max_value=100, label="Average discount (%)")
 
     class Meta:
@@ -67,6 +147,7 @@ class BookingForm(forms.ModelForm):
         fields = [
             "brand", "lease_id", "units", "sales_target", "footfall_target", "stock", "stock_value",
             "discount_range", "average_discount", "check_in", "check_out",
+            "estimated_sell_through", "extra_promotion", "merchandise_breakdown",
             "merchandise_file", "vinyl", "part_time_support", "furniture", "notes",
         ]
         labels = {
@@ -74,7 +155,9 @@ class BookingForm(forms.ModelForm):
             "lease_id": "Lease ID (filling if it exists)",
             "sales_target": "Sales target (RMB)", "footfall_target": "Footfall target",
             "stock": "Total stock (pcs)", "stock_value": "Stock value after discount (RMB)",
-            "merchandise_file": "Merchandise list (optional)",
+            "merchandise_file": "Merchandise List File (optional)",
+            "extra_promotion": "Extra Promotion",
+            "notes": "Additional notes",
             "vinyl": "Vinyl needed", "part_time_support": "Support PT needed",
             "furniture": "Furniture moving needed",
         }
@@ -89,7 +172,7 @@ class BookingForm(forms.ModelForm):
                 "data-max-bytes": MERCHANDISE_MAX_BYTES,
                 "aria-describedby": "merchandise-upload-help",
             }),
-            "notes": forms.Textarea(attrs={"rows": 3}),
+            "notes": forms.Textarea(attrs={"rows": 2}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -97,6 +180,11 @@ class BookingForm(forms.ModelForm):
         self.brand_suggestions = Store.objects.listed().filter(village_id=POPUP_VILLAGE).exclude(brand_name="").order_by(
             "brand_name"
         ).values_list("brand_name", flat=True).distinct()
+
+    @property
+    def legacy_discount_range(self):
+        value = self.initial.get("discount_range")
+        return value if value and self.fields["discount_range"].widget.decompress(value) == [None, None] else ""
 
     def clean_merchandise_file(self):
         upload = self.cleaned_data["merchandise_file"]
@@ -125,6 +213,8 @@ class BookingForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        if self.instance.pk and "discount_range" in data and "discount_range" not in self.changed_data:
+            data["discount_range"] = self.instance.discount_range
         if data.get("check_in") and data.get("check_out") and data["check_out"] <= data["check_in"]:
             self.add_error("check_out", "Check-out must be after check-in.")
         return data

@@ -1,3 +1,4 @@
 data-resubmit-url="{% url 'events:resubmit' booking.pk %}" data-brand="{{ booking.brand }}"
+{% if can_approve and booking.status == "tbc" %}data-waitlist-url="{% url 'events:waitlist' booking.pk %}"{% endif %}
 data-source-slot="{{ booking.slot_key }}" data-source-status="{{ booking.status }}"
 {% if booking.units.all|length > 1 %}data-combined{% endif %}
