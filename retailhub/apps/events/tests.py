@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from django.contrib.admin.models import DELETION, LogEntry
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import connection, connections
@@ -79,10 +79,10 @@ def test_only_explicitly_authorized_superuser_can_delete_approved_booking(client
         assert detail.status_code == 200
         assert b"Delete booking" not in detail.content
 
-    for user in (approver, other_admin):
+    for user, can_view in ((approver, False), (other_admin, True)):
         client.force_login(user)
-        assert list_url.encode() not in client.get(reverse("admin:index")).content
-        assert client.get(change_url).status_code == 403
+        assert (list_url.encode() in client.get(reverse("admin:index")).content) is can_view
+        assert client.get(change_url).status_code == (200 if can_view else 403)
         assert client.post(delete_url, {"post": "yes"}).status_code == 403
         assert Booking.objects.filter(pk=booking.pk).exists()
 
@@ -101,6 +101,47 @@ def test_only_explicitly_authorized_superuser_can_delete_approved_booking(client
     assert client.post(delete_url, {"post": "yes"}).status_code == 302
     assert not Booking.objects.filter(pk=booking.pk).exists()
     assert LogEntry.objects.filter(user=authorized, object_id=booking.pk, action_flag=DELETION).exists()
+    assert AuditLog.objects.get(event_type="popup_admin_deleted").detail["brand"] == "Approved Test Booking"
+
+
+@pytest.mark.django_db
+def test_event_admin_monitoring_shows_requester_and_approver(client, scenario, django_user_model):
+    booker, approver, week = scenario
+    booking = submit(week, booker, "M5.1", {"brand": "Monitored Brand", "lease_id": "TEST-001"})
+    confirm(booking, approver)
+    activity = reverse("admin:events_booking_activity")
+    booking_list = reverse("admin:events_booking_changelist")
+
+    monitor = django_user_model.objects.create_user("event_admin", is_staff=True)
+    monitor.groups.add(Group.objects.get(name="admin"))
+    monitor.user_permissions.add(Permission.objects.get(content_type__app_label="events", codename="view_booking"))
+    scope = VillageAccess.objects.create(user=monitor, villages=["SHV"])
+    client.force_login(monitor)
+    assert client.get(activity).status_code == 403
+    assert client.get(booking_list).status_code == 403
+
+    scope.villages = [POPUP_VILLAGE]
+    scope.save(update_fields=["villages"])
+    home = client.get(reverse("admin:index"))
+    assert b"Event Management" in home.content
+    assert b'href="/admin/#event-management"' in home.content
+    assert b'id="event-management"' in home.content
+    assert [card["value"] for card in home.context["rh_event_cards"]] == [0, 0, 1]
+    listing = client.get(home.context["rh_event_cards"][2]["url"])
+    assert listing.headers["Content-Language"] == "en" and listing.context["title"] == "Booking List"
+    assert list(listing.context["cl"].result_list) == [booking]
+    search = client.get(booking_list, {"q": "TEST-001"})
+    assert list(search.context["cl"].result_list) == [booking]
+    assert booker.username in search.content.decode() and approver.username in search.content.decode()
+    log = client.get(activity)
+    assert log.status_code == 200
+    assert log.headers["Content-Language"] == "en"
+    assert b"Activity Log" in log.content
+    assert [(row["entry"].username, row["brand"]) for row in log.context["rows"]] == [
+        (approver.username, booking.brand), (booker.username, booking.brand),
+    ]
+    filtered = client.get(activity, {"action": "popup_requested", "actor": booker.username})
+    assert [row["entry"].event_type for row in filtered.context["rows"]] == ["popup_requested"]
 
 
 @pytest.mark.django_db
@@ -162,7 +203,9 @@ def test_booking_and_combined_approval_through_pages(client, scenario):
     assert set(lake.units.values_list("code", flat=True)) == {"M5.1", "M5.2"}
     assert outside.status == Booking.Status.WAITLIST
     assert Booking.objects.get(brand="Demo Fern").status == Booking.Status.PENDING
-    assert AuditLog.objects.filter(event_type="popup_confirmed").get().detail == {"waitlisted": [outside.pk]}
+    assert AuditLog.objects.filter(event_type="popup_confirmed").get().detail == {
+        "waitlisted": [outside.pk], "brand": lake.brand, "slot": lake.slot_key,
+    }
     assert client.post(approval).status_code == 302
     assert AuditLog.objects.filter(event_type="popup_confirmed").count() == 1
     response = client.post(url, {"brand": "Demo Fern", "units": "M5.2"})
@@ -428,6 +471,7 @@ def test_waitlist_resubmission_through_calendar(client, scenario, as_approver):
     assert audit.detail == {
         "from_week": week.pk.isoformat(), "from_units": ["M5.1"],
         "to_week": destination.pk.isoformat(), "to_units": ["M1.2"],
+        "brand": proposal.brand, "slot": proposal.slot_key,
     }
 
     client.force_login(approver)

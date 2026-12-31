@@ -6,11 +6,13 @@ open it.
 """
 
 from django.contrib.auth import get_user_model
+from django.db.models import Count, Q
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.audit.events import is_auditor
-from apps.events.admin import can_delete_bookings
+from apps.events.admin import can_monitor_events
+from apps.events.models import Booking
 from config.assets import asset
 
 
@@ -24,15 +26,20 @@ def favicon(request):
 
 def _items(entries, *, outside=False):
     # Workbench pages are never the current page inside the admin; without this, "/" would match every path.
-    return [
-        {"title": title, "icon": icon, "link": reverse(url_name), **({"active": False} if outside else {})}
-        for title, icon, url_name, allowed in entries
-        if allowed
-    ]
+    items = []
+    for title, icon, target, allowed in entries:
+        if allowed:
+            url_name, _, fragment = target.partition("#")
+            item = {"title": title, "icon": icon, "link": reverse(url_name, fragment=fragment or None)}
+            if outside or fragment:
+                item["active"] = False
+            items.append(item)
+    return items
 
 
 def sidebar(request):
     user = request.user
+    monitor_events = can_monitor_events(user)
     groups = [
         ("工作台", [
             # Retail's pages under their v11 names; the admin itself stays in Chinese.
@@ -43,7 +50,6 @@ def sidebar(request):
         ]),
         ("运维", [
             ("后台首页", "home", "admin:index", True),
-            ("Pop-up Bookings", "event", "admin:events_booking_changelist", can_delete_bookings(user)),
             ("同步与 AI 处理", "sync", "admin:offers_syncrun_changelist", user.has_perm("offers.view_syncrun")),
             ("Brand Service 源 Offer", "cloud_download", "admin:offers_shopoffer_changelist", user.has_perm("offers.view_shopoffer")),
             ("Offer 处理结果", "smart_toy", "admin:offers_offer_changelist", user.has_perm("offers.view_offer")),
@@ -55,6 +61,11 @@ def sidebar(request):
             ("POP 生成记录", "description", "admin:pop_popjob_changelist", user.has_perm("pop.view_popjob")),
             ("POP 模板", "dashboard_customize", "admin:pop_poptemplate_changelist", user.has_perm("pop.view_poptemplate")),
             ("店铺", "storefront", "admin:stores_store_changelist", user.has_perm("stores.view_store")),
+        ]),
+        ("Event Management", [
+            ("Overview", "dashboard", "admin:index#event-management", monitor_events),
+            ("Booking List", "event", "admin:events_booking_changelist", monitor_events),
+            ("Activity Log", "history", "admin:events_booking_activity", monitor_events),
         ]),
         ("用户与权限", [
             ("权限申请", "how_to_reg", "admin:accounts_accessrequest_changelist", user.has_perm("accounts.view_accessrequest")),
@@ -112,4 +123,17 @@ def dashboard(request, context):
         cards.append({"title": "待审批权限申请", "value": pending, "note": "选择角色和购物村后批准，或填写原因拒绝",
                       "url": reverse("admin:accounts_accessrequest_changelist") + "?status__exact=pending", "warn": bool(pending)})
     context["rh_cards"] = cards
+    if can_monitor_events(user):
+        pending = Q(status=Booking.Status.PENDING)
+        waitlist = Q(status=Booking.Status.WAITLIST)
+        unsigned = Q(status=Booking.Status.CONFIRMED, contract_signed=False)
+        counts = Booking.objects.aggregate(pending=Count("pk", filter=pending), waitlist=Count("pk", filter=waitlist),
+                                           unsigned=Count("pk", filter=unsigned))
+        bookings = reverse("admin:events_booking_changelist")
+        context["rh_event_cards"] = [
+            {"title": "Awaiting Approval", "value": counts["pending"], "url": f"{bookings}?status__exact=tbc"},
+            {"title": "Waitlisted Bookings", "value": counts["waitlist"], "url": f"{bookings}?status__exact=waitlist"},
+            {"title": "Confirmed, Contract Unsigned", "value": counts["unsigned"],
+             "url": f"{bookings}?status__exact=confirmed&contract_signed__exact=0"},
+        ]
     return context

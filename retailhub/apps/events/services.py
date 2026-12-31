@@ -22,7 +22,7 @@ class SlotUnavailable(Exception):
 def booking_audit(action, booking, user, **detail):
     record_event(
         AuditLog.Category.CHANGE, action, user=user, object_type="events.Booking",
-        object_id=booking.pk, detail=detail,
+        object_id=booking.pk, detail={"brand": booking.brand, "slot": booking.slot_key, **detail},
     )
 
 

@@ -3,7 +3,7 @@
 {# Admin home: what is waiting for an admin now (config.admin_ui.dashboard), above Unfold's app list. #}
 
 {% block content %}
-{% if rh_cards %}
+{% if rh_cards or rh_event_cards %}
 <style>
   .rh-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
   .rh-card-value { font-size: 26px; font-weight: 700; line-height: 1.2; color: var(--color-base-900); font-variant-numeric: tabular-nums; }
@@ -11,6 +11,8 @@
   .rh-card-title { font-size: 13px; color: var(--color-base-500); margin-bottom: 6px; }
   .rh-card-note { font-size: 12px; color: var(--color-base-500); margin-top: 6px; }
 </style>
+{% endif %}
+{% if rh_cards %}
 <div class="rh-cards">
   {% for card in rh_cards %}
     {% component "unfold/components/card.html" with href=card.url size="md" %}
@@ -20,6 +22,23 @@
     {% endcomponent %}
   {% endfor %}
 </div>
+{% endif %}
+{% if rh_event_cards %}
+<section id="event-management" aria-labelledby="event-management-title">
+  <div class="flex flex-wrap items-center gap-4 mb-4">
+    <h2 id="event-management-title" class="font-semibold">Event Management · Pop-up Calendar</h2>
+    <a class="underline" href="{% url 'admin:events_booking_changelist' %}">Booking List</a>
+    <a class="underline" href="{% url 'admin:events_booking_activity' %}">Activity Log</a>
+  </div>
+  <div class="rh-cards">
+    {% for card in rh_event_cards %}
+      {% component "unfold/components/card.html" with href=card.url size="md" %}
+        <div class="rh-card-title">{{ card.title }}</div>
+        <div class="rh-card-value">{{ card.value }}</div>
+      {% endcomponent %}
+    {% endfor %}
+  </div>
+</section>
 {% endif %}
 {# The sidebar already lists every page, so the default app list is left out; recent actions stay. #}
 {% include "unfold/helpers/history.html" %}
